@@ -1,0 +1,24 @@
+[Unit]
+Description=SENTRYweb — OLED Manga, Comic, PDF & EPUB Server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pi
+Group=pi
+WorkingDirectory=/opt/sentryweb
+Environment=GOMEMLIMIT=300MiB
+Environment=TZ=America/Sao_Paulo
+Environment=SENTRY_PORT=8080
+Environment=SENTRY_DATA_DIR=/opt/sentryweb/data
+Environment=SENTRY_DEFAULT_LIBRARY=/DATA/Media/Mangas
+Environment=SENTRY_CBR_TMP=/dev/shm/sentryweb_cbr
+ExecStart=/opt/sentryweb/sentryweb
+Restart=on-failure
+RestartSec=5
+MemoryMax=320M
+Nice=5
+
+[Install]
+WantedBy=multi-user.target

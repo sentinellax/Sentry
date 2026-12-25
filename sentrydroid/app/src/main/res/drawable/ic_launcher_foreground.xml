@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Open Comic Pages (Left Wing) -->
+    <path
+        android:fillColor="#00E5FF"
+        android:pathData="M54,75 L28,68 L28,46 L54,53 Z" />
+
+    <path
+        android:fillColor="#0D1B2A"
+        android:pathData="M53,73 L30,67 L30,48 L53,54 Z" />
+
+    <!-- Open Comic Pages (Right Wing) -->
+    <path
+        android:fillColor="#A855F7"
+        android:pathData="M54,75 L80,68 L80,46 L54,53 Z" />
+
+    <path
+        android:fillColor="#1B0F2A"
+        android:pathData="M55,73 L78,67 L78,48 L55,54 Z" />
+
+    <!-- Page Horizontal Manga Panels -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#00E5FF"
+        android:strokeWidth="1.5"
+        android:pathData="M34,54 L50,57 M34,60 L50,63 M34,65 L50,68" />
+
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#A855F7"
+        android:strokeWidth="1.5"
+        android:pathData="M58,57 L74,54 M58,63 L74,60 M58,68 L74,65" />
+
+    <!-- Book Spine Ridge -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M53.5,52 L54.5,52 L54.5,76 L53.5,76 Z" />
+
+    <!-- Cyber Sentinel Visor / Crest (V-shaped visor) -->
+    <path
+        android:fillColor="#00E5FF"
+        android:pathData="M54,41 L38,32 L43,28 L54,35 Z" />
+
+    <path
+        android:fillColor="#A855F7"
+        android:pathData="M54,41 L70,32 L65,28 L54,35 Z" />
+
+    <!-- Sentinel Core Eye -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,32 A4,4 0 1,1 54,40 A4,4 0 1,1 54,32 Z" />
+
+    <path
+        android:fillColor="#00E5FF"
+        android:pathData="M54,34 A2,2 0 1,1 54,38 A2,2 0 1,1 54,34 Z" />
+
+</vector>

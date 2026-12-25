@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Linha superior de divisão sutil -->
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#26FFFFFF" />
+        </shape>
+    </item>
+    <!-- Fundo preto translúcido OLED com leve transparência -->
+    <item android:top="1dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#F507090F" />
+        </shape>
+    </item>
+</layer-list>

@@ -1,0 +1,7 @@
+.toolchain/
+dist/
+data/
+*.exe
+*.syso
+.git/
+scripts/*.ps1

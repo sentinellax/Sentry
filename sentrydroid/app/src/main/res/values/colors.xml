@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Pitch Black OLED Palette -->
+    <color name="oled_black">#000000</color>
+    <color name="oled_surface">#07080A</color>
+    <color name="oled_card">#0F1115</color>
+    <color name="oled_card_elevated">#161920</color>
+    <color name="oled_border">#1D222A</color>
+    <color name="oled_border_light">#2A323D</color>
+
+    <!-- Neon Accents -->
+    <color name="cyan_accent">#00E5FF</color>
+    <color name="cyan_accent_dark">#00B4D8</color>
+    <color name="cyan_accent_glow">#4000E5FF</color>
+
+    <!-- Text Colors -->
+    <color name="text_primary">#F8FAFC</color>
+    <color name="text_secondary">#94A3B8</color>
+    <color name="text_muted">#475569</color>
+
+    <!-- Format Badges -->
+    <color name="badge_cbr">#A855F7</color>
+    <color name="badge_cbz">#06B6D4</color>
+    <color name="badge_pdf">#F43F5E</color>
+    <color name="badge_epub">#10B981</color>
+    <color name="badge_img">#EAB308</color>
+
+    <color name="progress_track">#1E242C</color>
+    <color name="overlay_scrim">#B3000000</color>
+</resources>

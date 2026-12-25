@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+  <!-- Exact SENTRYdroid ic_launcher_background + ic_launcher_foreground -->
+  <rect width="108" height="108" rx="22" fill="#050811"/>
+  <circle cx="54" cy="54" r="34" fill="#0D192E"/>
+  <!-- Open Comic Pages (Left Wing) -->
+  <path fill="#00E5FF" d="M54,75 L28,68 L28,46 L54,53 Z"/>
+  <path fill="#0D1B2A" d="M53,73 L30,67 L30,48 L53,54 Z"/>
+  <!-- Open Comic Pages (Right Wing) -->
+  <path fill="#A855F7" d="M54,75 L80,68 L80,46 L54,53 Z"/>
+  <path fill="#1B0F2A" d="M55,73 L78,67 L78,48 L55,54 Z"/>
+  <!-- Page Horizontal Manga Panels -->
+  <path fill="none" stroke="#00E5FF" stroke-width="1.5" d="M34,54 L50,57 M34,60 L50,63 M34,65 L50,68"/>
+  <path fill="none" stroke="#A855F7" stroke-width="1.5" d="M58,57 L74,54 M58,63 L74,60 M58,68 L74,65"/>
+  <!-- Book Spine Ridge -->
+  <path fill="#FFFFFF" d="M53.5,52 L54.5,52 L54.5,76 L53.5,76 Z"/>
+  <!-- Cyber Sentinel Visor / Crest -->
+  <path fill="#00E5FF" d="M54,41 L38,32 L43,28 L54,35 Z"/>
+  <path fill="#A855F7" d="M54,41 L70,32 L65,28 L54,35 Z"/>
+  <!-- Sentinel Core Eye -->
+  <circle cx="54" cy="36" r="4" fill="#FFFFFF"/>
+  <circle cx="54" cy="36" r="2" fill="#00E5FF"/>
+</svg>

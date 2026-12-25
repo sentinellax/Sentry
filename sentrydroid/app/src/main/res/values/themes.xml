@@ -1,0 +1,29 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Base Application Theme: Full OLED Dark -->
+    <style name="Theme.CoverDroid" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <!-- Force dark prevention: Preserve app's explicit color palette -->
+        <item name="android:forceDarkAllowed" tools:targetApi="q">false</item>
+
+        <!-- Primary brand colors -->
+        <item name="colorPrimary">@color/cyan_accent</item>
+        <item name="colorPrimaryVariant">@color/cyan_accent_dark</item>
+        <item name="colorOnPrimary">@color/oled_black</item>
+
+        <!-- Secondary brand color -->
+        <item name="colorSecondary">@color/cyan_accent</item>
+        <item name="colorSecondaryVariant">@color/cyan_accent_dark</item>
+        <item name="colorOnSecondary">@color/oled_black</item>
+
+        <!-- Status & Navigation bars -->
+        <item name="android:statusBarColor">@color/oled_black</item>
+        <item name="android:navigationBarColor">@color/oled_black</item>
+        <item name="android:windowBackground">@color/oled_black</item>
+    </style>
+
+    <!-- Fullscreen Immersive Reader Theme -->
+    <style name="Theme.CoverDroid.Fullscreen" parent="Theme.CoverDroid">
+        <item name="android:forceDarkAllowed" tools:targetApi="q">false</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+    </style>
+</resources>

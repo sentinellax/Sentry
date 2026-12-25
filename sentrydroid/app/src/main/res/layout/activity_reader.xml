@@ -1,0 +1,690 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.drawerlayout.widget.DrawerLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/drawerLayout"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/oled_black">
+
+    <!-- MAIN READER CONTAINER -->
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/readerRoot"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/oled_black">
+
+        <!-- Native Gesture Paging ViewPager2 (Horizontal swipe) -->
+        <androidx.viewpager2.widget.ViewPager2
+            android:id="@+id/viewPager"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <!-- Webtoon / Manhwa Infinite Vertical Scroll with Pinch & Double-Tap Zoom -->
+        <com.cover.reader.ui.ZoomRecyclerView
+            android:id="@+id/rvWebtoon"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:overScrollMode="never"
+            android:visibility="gone" />
+
+        <!-- TOP HUD: 2-LINE STANDARDIZED TOOLBAR (MATCHING EXACT PREVIEW MOCKUP) -->
+        <LinearLayout
+            android:id="@+id/hudTop"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="#F20A0D14"
+            android:clickable="true"
+            android:elevation="10dp"
+            android:focusable="true"
+            android:forceDarkAllowed="false"
+            android:orientation="vertical"
+            android:paddingHorizontal="10dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <!-- LINHA 1: TÍTULO COM SIDESCROLLER (MARQUEE) + BADGE + PÁGINA -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="28dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/txtReaderTitle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="marquee"
+                    android:focusable="true"
+                    android:focusableInTouchMode="true"
+                    android:marqueeRepeatLimit="marquee_forever"
+                    android:scrollHorizontally="true"
+                    android:singleLine="true"
+                    android:textColor="@color/text_primary"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    tools:text="Solo Leveling: Ragnarok - Capítulo 12" />
+
+                <TextView
+                    android:id="@+id/txtReaderFormatBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="22dp"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_badge_dark"
+                    android:forceDarkAllowed="false"
+                    android:gravity="center"
+                    android:paddingHorizontal="6dp"
+                    android:text="CBR"
+                    android:textColor="@color/badge_cbr"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/txtPageCount"
+                    android:layout_width="wrap_content"
+                    android:layout_height="22dp"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_badge_dark"
+                    android:fontFamily="monospace"
+                    android:forceDarkAllowed="false"
+                    android:gravity="center"
+                    android:paddingHorizontal="6dp"
+                    android:textColor="@color/cyan_accent"
+                    android:textSize="10.5sp"
+                    android:textStyle="bold"
+                    tools:text="5 / 25" />
+
+            </LinearLayout>
+
+            <!-- LINHA 2: GRADE PADRONIZADA COM 7 BOTÕES (ÍCONE + TEXTO) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="38dp"
+                android:layout_marginTop="6dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <!-- 1. Voltar -->
+                <LinearLayout
+                    android:id="@+id/btnBack"
+                    android:layout_width="0dp"
+                    android:layout_height="34dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_reader_btn"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <ImageView
+                        android:id="@+id/iconBack"
+                        android:layout_width="14dp"
+                        android:layout_height="14dp"
+                        android:src="@drawable/ic_reader_back"
+                        app:tint="@color/text_primary" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:text="@string/nav_back"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="8sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- 2. Modo Leitura (PAG / WEB) -->
+                <LinearLayout
+                    android:id="@+id/btnReaderMode"
+                    android:layout_width="0dp"
+                    android:layout_height="34dp"
+                    android:layout_marginStart="4dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_reader_btn"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <ImageView
+                        android:id="@+id/iconReaderMode"
+                        android:layout_width="14dp"
+                        android:layout_height="14dp"
+                        android:src="@drawable/ic_reader_pag"
+                        app:tint="@color/text_secondary" />
+
+                    <TextView
+                        android:id="@+id/txtReaderModeLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:text="@string/reader_mode_pag"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="8sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- 3. Sentido Mangá (RTL / LTR) -->
+                <LinearLayout
+                    android:id="@+id/btnMangaMode"
+                    android:layout_width="0dp"
+                    android:layout_height="34dp"
+                    android:layout_marginStart="4dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_reader_btn_active"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <ImageView
+                        android:id="@+id/iconMangaMode"
+                        android:layout_width="14dp"
+                        android:layout_height="14dp"
+                        android:src="@drawable/ic_reader_rtl"
+                        app:tint="@color/cyan_accent" />
+
+                    <TextView
+                        android:id="@+id/txtMangaModeLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:text="@string/reader_rtl"
+                        android:textColor="@color/cyan_accent"
+                        android:textSize="8sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- 4. Corte de Margens (Crop) -->
+                <LinearLayout
+                    android:id="@+id/btnCropMargins"
+                    android:layout_width="0dp"
+                    android:layout_height="34dp"
+                    android:layout_marginStart="4dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_reader_btn"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <ImageView
+                        android:id="@+id/iconCropMargins"
+                        android:layout_width="14dp"
+                        android:layout_height="14dp"
+                        android:src="@drawable/ic_reader_crop"
+                        app:tint="@color/text_secondary" />
+
+                    <TextView
+                        android:id="@+id/txtCropMarginsLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:text="@string/reader_crop"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="8sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- 5. Brilho -->
+                <LinearLayout
+                    android:id="@+id/btnBrightnessToggle"
+                    android:layout_width="0dp"
+                    android:layout_height="34dp"
+                    android:layout_marginStart="4dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_reader_btn"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <ImageView
+                        android:id="@+id/iconBrightness"
+                        android:layout_width="14dp"
+                        android:layout_height="14dp"
+                        android:src="@drawable/ic_reader_sun"
+                        app:tint="@color/text_secondary" />
+
+                    <TextView
+                        android:id="@+id/txtBrightnessLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:text="@string/reader_brightness"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="8sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- 6. SUMÁRIO / ÍNDICE (Padronizado) -->
+                <LinearLayout
+                    android:id="@+id/btnToc"
+                    android:layout_width="0dp"
+                    android:layout_height="34dp"
+                    android:layout_marginStart="4dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_reader_btn"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <ImageView
+                        android:id="@+id/iconToc"
+                        android:layout_width="14dp"
+                        android:layout_height="14dp"
+                        android:src="@drawable/ic_reader_toc"
+                        app:tint="@color/text_secondary" />
+
+                    <TextView
+                        android:id="@+id/txtTocLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:text="@string/reader_index"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="8sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- 7. Marcar como Lido -->
+                <LinearLayout
+                    android:id="@+id/btnMarkRead"
+                    android:layout_width="0dp"
+                    android:layout_height="34dp"
+                    android:layout_marginStart="4dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_reader_btn"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <ImageView
+                        android:id="@+id/iconMarkRead"
+                        android:layout_width="14dp"
+                        android:layout_height="14dp"
+                        android:src="@drawable/ic_reader_check"
+                        app:tint="@color/text_secondary" />
+
+                    <TextView
+                        android:id="@+id/txtMarkReadLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:text="@string/reader_read_btn"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="8sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+            </LinearLayout>
+
+        </LinearLayout>
+
+        <!-- CARD MODAL FLUTUANTE DE BRILHO -->
+        <androidx.cardview.widget.CardView
+            android:id="@+id/cardBrightnessModal"
+            android:layout_width="280dp"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="85dp"
+            android:visibility="gone"
+            app:cardBackgroundColor="#0F141F"
+            app:cardCornerRadius="14dp"
+            app:cardElevation="16dp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/reader_brightness_title"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+
+                    <!-- Indicador Textual Discreto de Brilho do Sistema (apenas texto puro, sem caixa/fundo azul) -->
+                    <TextView
+                        android:id="@+id/badgeSystemBrightness"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:clickable="false"
+                        android:focusable="false"
+                        android:text="@string/reader_system"
+                        android:textColor="@color/cyan_accent"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="🌑"
+                        android:textSize="13sp" />
+
+                    <SeekBar
+                        android:id="@+id/brightnessSlider"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:max="100"
+                        android:progress="65"
+                        android:progressBackgroundTint="@color/progress_track"
+                        android:progressTint="@color/cyan_accent"
+                        android:thumbTint="@color/cyan_accent" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="☀️"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/txtBrightnessVal"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="end"
+                    android:layout_marginTop="4dp"
+                    android:text="65% (Manual)"
+                    android:textColor="@color/cyan_accent"
+                    android:textSize="10.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </androidx.cardview.widget.CardView>
+
+        <!-- BOTTOM HUD: BARRA DE PROGRESSO & NAVEGAÇÃO DE CAPÍTULOS EM LINHA ÚNICA INTEGRADA -->
+        <LinearLayout
+            android:id="@+id/hudBottom"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="#F20A0D14"
+            android:clickable="true"
+            android:elevation="10dp"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="vertical"
+            android:paddingHorizontal="12dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="14dp"
+            app:layout_constraintBottom_toBottomOf="parent">
+
+            <!-- Linha Integrada: [ ANTER. ] [ 5 ] ────●──── [ 25 ] [ PRÓX. ] -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="42dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <!-- Botão Capítulo Anterior -->
+                <LinearLayout
+                    android:id="@+id/btnPrevChapter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:background="@drawable/bg_reader_btn"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="10dp">
+
+                    <ImageView
+                        android:layout_width="12dp"
+                        android:layout_height="12dp"
+                        android:src="@drawable/ic_reader_back"
+                        app:tint="#D0D8E6" />
+
+                    <TextView
+                        android:id="@+id/txtPrevChapterName"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="4dp"
+                        android:text="@string/reader_prev"
+                        android:textColor="#FFFFFF"
+                        android:textSize="10.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- Página Atual -->
+                <TextView
+                    android:id="@+id/txtSeekbarCurrent"
+                    android:layout_width="28dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:fontFamily="monospace"
+                    android:gravity="center"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    tools:text="5" />
+
+                <!-- Barra de Progresso (SeekBar) Centralizada -->
+                <SeekBar
+                    android:id="@+id/pageSeekBar"
+                    android:layout_width="0dp"
+                    android:layout_height="32dp"
+                    android:layout_weight="1"
+                    android:maxHeight="3dp"
+                    android:minHeight="3dp"
+                    android:splitTrack="false"
+                    android:paddingHorizontal="10dp"
+                    android:progressBackgroundTint="@color/progress_track"
+                    android:progressTint="@color/cyan_accent"
+                    android:thumbTint="@color/cyan_accent" />
+
+                <!-- Total de Páginas -->
+                <TextView
+                    android:id="@+id/txtSeekbarTotal"
+                    android:layout_width="28dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:fontFamily="monospace"
+                    android:gravity="center"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    tools:text="25" />
+
+                <!-- Botão Próximo Capítulo -->
+                <LinearLayout
+                    android:id="@+id/btnNextChapter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:background="@drawable/bg_reader_btn"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="10dp">
+
+                    <TextView
+                        android:id="@+id/txtNextChapterName"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="4dp"
+                        android:text="@string/reader_next"
+                        android:textColor="#FFFFFF"
+                        android:textSize="10.5sp"
+                        android:textStyle="bold" />
+
+                    <ImageView
+                        android:layout_width="12dp"
+                        android:layout_height="12dp"
+                        android:rotation="180"
+                        android:src="@drawable/ic_reader_back"
+                        app:tint="#D0D8E6" />
+                </LinearLayout>
+
+            </LinearLayout>
+
+            <!-- Indicador Central Discreto: Progresso: 20% -->
+            <TextView
+                android:id="@+id/txtScrubberInfo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:gravity="center"
+                android:clickable="false"
+                android:focusable="false"
+                android:textColor="@color/text_secondary"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                tools:text="Progresso: 20%" />
+
+        </LinearLayout>
+
+        <ProgressBar
+            android:id="@+id/readerLoader"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:indeterminateTint="@color/cyan_accent"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+    <!-- LATERAL DRAWER: SUMÁRIO COM ABAS (CAPÍTULOS & PÁGINAS RÁPIDAS) -->
+    <LinearLayout
+        android:id="@+id/navDrawerLayout"
+        android:layout_width="310dp"
+        android:layout_height="match_parent"
+        android:layout_gravity="start"
+        android:background="#0C1017"
+        android:clickable="true"
+        android:fitsSystemWindows="true"
+        android:focusable="true"
+        android:orientation="vertical">
+
+        <!-- Drawer Header -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="#0F141F"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="14dp">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/reader_toc_title"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <ImageButton
+                android:id="@+id/btnDrawerClose"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Fechar Sumário"
+                android:src="@android:drawable/ic_menu_close_clear_cancel"
+                app:tint="@color/text_secondary" />
+
+        </LinearLayout>
+
+        <!-- Subheader: Título da Série -->
+        <TextView
+            android:id="@+id/txtDrawerSeriesTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="#161C28"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="8dp"
+            android:textColor="@color/cyan_accent"
+            android:textSize="11.5sp"
+            android:textStyle="bold"
+            tools:text="Solo Leveling (14 capítulos)" />
+
+        <!-- Abas do Sumário: Capítulos vs Páginas Rápidas -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="#090C12"
+            android:orientation="horizontal"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="6dp">
+
+            <TextView
+                android:id="@+id/btnTabChapters"
+                android:layout_width="0dp"
+                android:layout_height="32dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_reader_btn_active"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="@string/reader_tab_chapters"
+                android:textColor="@color/cyan_accent"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnTabPages"
+                android:layout_width="0dp"
+                android:layout_height="32dp"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_reader_btn"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="@string/reader_tab_pages"
+                android:textColor="@color/text_secondary"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Conteúdo Aba 1: Lista de Capítulos -->
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvDrawerChapters"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:clipToPadding="false"
+            android:paddingVertical="4dp" />
+
+        <!-- Conteúdo Aba 2: Grade de Páginas Rápidas (4 colunas) -->
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvDrawerPagesGrid"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:clipToPadding="false"
+            android:padding="6dp"
+            android:visibility="gone" />
+
+    </LinearLayout>
+
+</androidx.drawerlayout.widget.DrawerLayout>

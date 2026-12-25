@@ -1,0 +1,469 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_dialog_oled"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <!-- Top Drag Pill Indicator -->
+        <View
+            android:layout_width="38dp"
+            android:layout_height="3.5dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginBottom="14dp"
+            android:background="#334155" />
+
+        <!-- Header: Capa + Titulo + Autor/Ano + Status -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="top"
+            android:orientation="horizontal">
+
+            <androidx.cardview.widget.CardView
+                android:layout_width="65dp"
+                android:layout_height="95dp"
+                app:cardBackgroundColor="#0D1117"
+                app:cardCornerRadius="10dp"
+                app:cardElevation="0dp">
+
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent">
+
+                    <ImageView
+                        android:id="@+id/imgInfoCover"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:scaleType="centerCrop" />
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@drawable/bg_card_border" />
+
+                    <TextView
+                        android:id="@+id/txtInfoBadgeFormat"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="top|start"
+                        android:layout_margin="5dp"
+                        android:background="@drawable/bg_badge"
+                        android:paddingHorizontal="5dp"
+                        android:paddingVertical="1.5dp"
+                        android:textColor="@color/cyan_accent"
+                        android:textSize="8sp"
+                        android:textStyle="bold"
+                        tools:text="CBZ" />
+                </FrameLayout>
+            </androidx.cardview.widget.CardView>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="14dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/txtInfoTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/text_primary"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:singleLine="true"
+                    android:ellipsize="marquee"
+                    android:marqueeRepeatLimit="marquee_forever"
+                    android:scrollHorizontally="true"
+                    android:focusable="true"
+                    android:focusableInTouchMode="true"
+                    tools:text="Itoko no Onee-chan ni Amaechau" />
+
+                <TextView
+                    android:id="@+id/txtInfoAuthorYear"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:textColor="@color/cyan_accent"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold"
+                    tools:text="✍️ Igarashi Kyohei • 📅 2020" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="7dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/txtInfoStatus"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_badge_cyberglow"
+                        android:paddingHorizontal="7dp"
+                        android:paddingVertical="2dp"
+                        android:textColor="#34D399"
+                        android:textSize="9.5sp"
+                        android:textStyle="bold"
+                        tools:text="Em Lançamento" />
+
+                    <TextView
+                        android:id="@+id/txtInfoReadingBadge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:background="@drawable/bg_badge"
+                        android:paddingHorizontal="7dp"
+                        android:paddingVertical="2dp"
+                        android:textColor="@color/cyan_accent"
+                        android:textSize="9.5sp"
+                        android:textStyle="bold"
+                        tools:text="1 de 9 lidos (11%)" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Divisor -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginVertical="12dp"
+            android:background="#1E242C" />
+
+        <!-- Gêneros (Limpo sem retângulo, com sidescroller automático se for longo) -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:letterSpacing="0.06"
+            android:text="GÊNEROS"
+            android:textColor="@color/text_muted"
+            android:textSize="9.5sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/txtInfoGenres"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3dp"
+            android:lineSpacingExtra="2dp"
+            android:singleLine="true"
+            android:ellipsize="marquee"
+            android:marqueeRepeatLimit="marquee_forever"
+            android:scrollHorizontally="true"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:textColor="@color/cyan_accent"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            tools:text="Romance • Comédia • Incest • Vida Escolar • Cotidiano" />
+
+        <!-- Sinopse -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:letterSpacing="0.06"
+            android:text="SINOPSE"
+            android:textColor="@color/text_muted"
+            android:textSize="9.5sp"
+            android:textStyle="bold" />
+
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/scrollSynopsis"
+            android:layout_width="match_parent"
+            android:layout_height="80dp"
+            android:layout_marginTop="3dp"
+            android:background="@drawable/bg_card_border"
+            android:padding="8dp"
+            android:scrollbars="none">
+
+            <TextView
+                android:id="@+id/txtInfoSynopsis"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:lineSpacingExtra="2.5dp"
+                android:paddingBottom="16dp"
+                android:textColor="#94A3B8"
+                android:textSize="11.5sp"
+                tools:text="Masato Oizumi acabou de entrar no ensino médio e, por uma reviravolta do destino, foi morar na casa da tia..." />
+        </androidx.core.widget.NestedScrollView>
+
+        <!-- Divisor -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginVertical="12dp"
+            android:background="#1E242C" />
+
+        <!-- Dados do Arquivo & Armazenamento -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:letterSpacing="0.06"
+            android:text="DADOS DO ARQUIVO &amp; ARMAZENAMENTO"
+            android:textColor="@color/text_muted"
+            android:textSize="9.5sp"
+            android:textStyle="bold" />
+
+        <GridLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:columnCount="2"
+            android:rowCount="2">
+
+            <!-- Card 1: Tamanho no Disco -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_columnWeight="1"
+                android:layout_marginEnd="4dp"
+                android:layout_marginBottom="6dp"
+                android:background="@drawable/bg_card_border"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="8dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:textAlignment="center"
+                    android:text="Tamanho no Disco"
+                    android:textColor="@color/text_muted"
+                    android:textSize="9sp" />
+
+                <TextView
+                    android:id="@+id/txtInfoDiskSize"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:gravity="center"
+                    android:textAlignment="center"
+                    android:textColor="@color/text_primary"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    tools:text="84,3 MB" />
+            </LinearLayout>
+
+            <!-- Card 2: Total de Páginas -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_columnWeight="1"
+                android:layout_marginStart="4dp"
+                android:layout_marginBottom="6dp"
+                android:background="@drawable/bg_card_border"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="8dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:textAlignment="center"
+                    android:text="Total de Páginas"
+                    android:textColor="@color/text_muted"
+                    android:textSize="9sp" />
+
+                <TextView
+                    android:id="@+id/txtInfoTotalPages"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:gravity="center"
+                    android:textAlignment="center"
+                    android:textColor="@color/text_primary"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    tools:text="182 páginas" />
+            </LinearLayout>
+
+            <!-- Card 3: Capítulos -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_columnWeight="1"
+                android:layout_marginEnd="4dp"
+                android:background="@drawable/bg_card_border"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="8dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:textAlignment="center"
+                    android:text="Capítulos"
+                    android:textColor="@color/text_muted"
+                    android:textSize="9sp" />
+
+                <TextView
+                    android:id="@+id/txtInfoChapters"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:gravity="center"
+                    android:textAlignment="center"
+                    android:textColor="@color/text_primary"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    tools:text="9 capítulos" />
+            </LinearLayout>
+
+            <!-- Card 4: Última Leitura -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_columnWeight="1"
+                android:layout_marginStart="4dp"
+                android:background="@drawable/bg_card_border"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="8dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:textAlignment="center"
+                    android:text="Última Leitura"
+                    android:textColor="@color/text_muted"
+                    android:textSize="9sp" />
+
+                <TextView
+                    android:id="@+id/txtInfoLastRead"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:gravity="center"
+                    android:textAlignment="center"
+                    android:maxLines="1"
+                    android:textColor="@color/cyan_accent"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold"
+                    tools:text="CAP01 (Pág. 4/19)" />
+            </LinearLayout>
+        </GridLayout>
+
+        <!-- Caminho Físico -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_card_border"
+            android:orientation="vertical"
+            android:padding="8dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Localização no Celular"
+                android:textColor="@color/text_muted"
+                android:textSize="9sp" />
+
+            <TextView
+                android:id="@+id/txtInfoFolderPath"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:ellipsize="middle"
+                android:fontFamily="monospace"
+                android:singleLine="true"
+                android:textColor="#94A3B8"
+                android:textSize="10.5sp"
+                tools:text="/storage/emulated/0/Download/manga/Itoko" />
+        </LinearLayout>
+
+        <!-- Ações Rápidas -->
+        <Button
+            android:id="@+id/btnInfoRead"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_button_cyan"
+            android:text="▶ Continuar Lendo"
+            android:textAllCaps="false"
+            android:textColor="@color/oled_black"
+            android:textSize="12.5sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:id="@+id/btnInfoToggleMarkAll"
+                android:layout_width="0dp"
+                android:layout_height="36dp"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_card_border"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:paddingHorizontal="4dp">
+
+                <View
+                    android:id="@+id/dotMarkAll"
+                    android:layout_width="8dp"
+                    android:layout_height="8dp"
+                    android:layout_marginEnd="5dp"
+                    android:background="@drawable/ic_dot_green" />
+
+                <TextView
+                    android:id="@+id/txtMarkAllText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:singleLine="true"
+                    android:text="Marcar Todos Lidos"
+                    android:textColor="@color/text_primary"
+                    android:textSize="10.5sp" />
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/btnInfoRescan"
+                android:layout_width="0dp"
+                android:layout_height="36dp"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_card_border"
+                android:paddingHorizontal="2dp"
+                android:singleLine="true"
+                android:text="🔄 Re-escanear"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textSize="10.5sp" />
+
+            <Button
+                android:id="@+id/btnInfoClose"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:layout_marginStart="4dp"
+                android:background="@drawable/bg_card_border"
+                android:minWidth="44dp"
+                android:paddingHorizontal="12dp"
+                android:text="✕"
+                android:textColor="@color/text_muted"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

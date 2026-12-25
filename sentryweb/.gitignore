@@ -1,0 +1,8 @@
+.toolchain/
+dist/
+data/
+*.exe
+*.db
+*.db-shm
+*.db-wal
+scripts/pi3-config.json
