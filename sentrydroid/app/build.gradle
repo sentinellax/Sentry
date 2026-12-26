@@ -1,0 +1,84 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+android {
+    namespace 'com.cover.reader'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.sentinellax.sentrydroid"
+        minSdk 21
+        targetSdk 34
+        versionCode 118
+        versionName "1.8.9.0"
+
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        release {
+            def ksFile = file('../release.keystore')
+            if (ksFile.exists()) {
+                storeFile ksFile
+                storePassword System.getenv('SENTRYDROID_STORE_PASSWORD') ?: project.findProperty('SENTRYDROID_STORE_PASSWORD') ?: ''
+                keyAlias System.getenv('SENTRYDROID_KEY_ALIAS') ?: project.findProperty('SENTRYDROID_KEY_ALIAS') ?: 'coverdroid'
+                keyPassword System.getenv('SENTRYDROID_KEY_PASSWORD') ?: project.findProperty('SENTRYDROID_KEY_PASSWORD') ?: ''
+            }
+            v1SigningEnabled true
+            v2SigningEnabled true
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+            debuggable false
+        }
+        debug {
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+
+    buildFeatures {
+        viewBinding true
+        buildConfig true
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core-ktx:1.12.0'
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+    implementation 'com.google.android.material:material:1.11.0'
+    implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
+    implementation 'androidx.recyclerview:recyclerview:1.3.2'
+    implementation 'androidx.viewpager2:viewpager2:1.0.0'
+    implementation 'androidx.cardview:cardview:1.0.0'
+    
+    // Coroutines for smooth async background parsing
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.7.3'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3'
+
+    // JSON serialization for reading progress & metadata
+    implementation 'com.google.code.gson:gson:2.10.1'
+
+    // Image loading with Coil
+    implementation 'io.coil-kt:coil:2.6.0'
+
+    // CBR / RAR archive parser (v8.1.2 supports RAR4 and RAR5)
+    implementation 'com.github.junrar:junrar:8.1.2'
+
+    // Official AOMedia AVIF Decoder (Native fallback for Android 11, 10 and older)
+    implementation 'org.aomedia.avif.android:avif:1.3.0.841110fd'
+}

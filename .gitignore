@@ -1,0 +1,59 @@
+# OS & Editors
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+.vscode/
+.idea/
+*.iml
+
+# Secrets & Local Config
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+local.properties
+keystore.properties
+pi3-config.json
+agente.md
+AGENTE_*.md
+
+# Builds & Binaries (distributed via GitHub Releases)
+*.apk
+*.aab
+*.idsig
+*.pkg
+*.elf
+*.self
+*.fake.self
+EBOOT.BIN
+*.exe
+*.rar
+*.zip
+*.7z
+*.tar.gz
+
+# Sentrydroid (Android / Gradle)
+sentrydroid/.gradle/
+sentrydroid/**/build/
+sentrydroid/captures/
+sentrydroid/.cxx/
+
+# Sentryweb (Go / Web / Raspberry Pi)
+sentryweb/.toolchain/
+sentryweb/dist/
+sentryweb/data/
+sentryweb/sentryweb
+sentryweb/sentryweb-linux-*
+
+# Sentryps3 (C / C++ / PSL1GHT)
+sentryps3/build/
+sentryps3/releases/
+sentryps3/_backup_*/
+*.o
+*.a
+*.d

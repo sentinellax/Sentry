@@ -1,0 +1,22 @@
+# Ultra-fast Dockerfile for Raspberry Pi 3 updates (~3 seconds on Pi 3!)
+# Uses the Go binary cross-compiled on Windows (zero Go compiler RAM needed on Pi 3).
+FROM alpine:3.20
+
+RUN apk add --no-cache ca-certificates tzdata libarchive-tools 7zip && \
+    (apk add --no-cache unrar || true) && \
+    mkdir -p /data /library /tmp/cbr_cache
+
+COPY sentryweb /usr/local/bin/sentryweb
+RUN chmod +x /usr/local/bin/sentryweb
+
+ENV GOMEMLIMIT=300MiB \
+    TZ=America/Sao_Paulo \
+    SENTRY_PORT=8080 \
+    SENTRY_DATA_DIR=/data \
+    SENTRY_DEFAULT_LIBRARY=/library \
+    SENTRY_CBR_TMP=/tmp/cbr_cache
+
+EXPOSE 8080
+VOLUME ["/data", "/library"]
+
+ENTRYPOINT ["/usr/local/bin/sentryweb"]
