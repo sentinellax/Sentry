@@ -137,8 +137,7 @@ Leitor homebrew nativo de alta performance para **PlayStation 3 (CFW e HEN)** es
 
 ### Arquitetura & Recursos (SENTRYps3)
 <p align="center">
-  <img src="./docs/screenshots/sentryps3-shelf.png" alt="SENTRYps3 — Estante" width="48%" />
-  <img src="./docs/screenshots/sentryps3-detail.png" alt="SENTRYps3 — Detalhes da Obra" width="48%" />
+  <img src="./docs/screenshots/sentryps3-shelf.png" alt="SENTRYps3 v1.7.3 — Estante" width="90%" />
 </p>
 
 * **Motor Gráfico RSX (`renderer.c`):**
