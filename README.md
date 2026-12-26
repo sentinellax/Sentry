@@ -45,7 +45,11 @@ Aplicativo Android nativo (ID `com.sentinellax.sentrydroid`) projetado para leit
 
 ### Principais Recursos (SENTRYdroid)
 <p align="center">
-  <img src="./docs/screenshots/sentrydroid-home.png" alt="SENTRYdroid — Estante OLED" width="280" />
+  <img src="./docs/screenshots/sentrydroid-home.png" alt="SENTRYdroid — Estante OLED" width="19%" />
+  <img src="./docs/screenshots/sentrydroid-modal.png" alt="SENTRYdroid — Modal de Informações" width="19%" />
+  <img src="./docs/screenshots/sentrydroid-reader.png" alt="SENTRYdroid — Leitor com Controles" width="19%" />
+  <img src="./docs/screenshots/sentrydroid-stats.png" alt="SENTRYdroid — Central do Leitor e Conquistas" width="19%" />
+  <img src="./docs/screenshots/sentrydroid-settings.png" alt="SENTRYdroid — Ajustes e Biblioteca" width="19%" />
 </p>
 
 * **Formatos & Decodificação:** Suporte nativo a **CBZ/ZIP**, **CBR** (RAR4 e RAR5 via `junrar`), **EPUB**, **PDF** e pastas de imagens, incluindo fallback nativo **AVIF** (`org.aomedia.avif.android`) para Android 10/11 e inferiores.
