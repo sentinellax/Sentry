@@ -43,7 +43,11 @@ flowchart LR
 
 Aplicativo Android nativo (ID `com.sentinellax.sentrydroid`) projetado para leitura fluida em telas AMOLED/OLED, com suporte completo a bibliotecas locais e integração transparente com o servidor **SENTRYweb** na rede Wi-Fi.
 
-### Principais Recursos
+### Principais Recursos (SENTRYdroid)
+<p align="center">
+  <img src="./docs/screenshots/sentrydroid-home.png" alt="SENTRYdroid — Estante OLED" width="280" />
+</p>
+
 * **Formatos & Decodificação:** Suporte nativo a **CBZ/ZIP**, **CBR** (RAR4 e RAR5 via `junrar`), **EPUB**, **PDF** e pastas de imagens, incluindo fallback nativo **AVIF** (`org.aomedia.avif.android`) para Android 10/11 e inferiores.
 * **Leitor Completo:**
   * Modos **Ocidental (LTR)**, **Mangá (RTL)** e **Webtoon Contínuo**.
@@ -73,7 +77,11 @@ gradle assembleRelease
 
 Servidor web **self-hosted** escrito em **Go** (binário único com frontend embutido via `//go:embed` e **SQLite WAL** sem CGO via `modernc.org/sqlite`). Foi arquitetado especificamente para rodar liso em hardware modesto como um **Raspberry Pi 3 (1 GB RAM + Cartão SD / CasaOS)**, delegando o processamento pesado (PDF, EPUB, Webtoon, Auto-Crop, Zoom/Pan) para o navegador do cliente.
 
-### Principais Recursos
+### Principais Recursos (SENTRYweb)
+<p align="center">
+  <img src="./docs/screenshots/sentryweb-settings.png" alt="SENTRYweb — Ajustes e Status do Servidor ARM64" width="640" />
+</p>
+
 * **Paridade 1:1 com o SENTRYdroid:** Mesma estética OLED, 5 pílulas de status, carrossel `EM ANDAMENTO`, header sticky, grade responsiva (3 colunas no mobile / fluida no desktop) e **16 conquistas** com pop-up estilo Steam e vibração (`navigator.vibrate`).
 * **Leitor Client-Side:**
   * **CBZ / CBR / IMG:** Paginado LTR, Mangá RTL, Webtoon virtualizado com liberação de memória, pinça/duplo-toque, Auto-Crop em `<canvas>` e grade de miniaturas.
@@ -119,7 +127,12 @@ Servidor web **self-hosted** escrito em **Go** (binário único com frontend emb
 
 Leitor homebrew nativo de alta performance para **PlayStation 3 (CFW e HEN)** escrito em **C** com **PSL1GHT** e **Tiny3D (RSX)**, aproveitando a arquitetura Cell BE (PPU + SPU) com loop a **60 FPS**.
 
-### Arquitetura & Recursos
+### Arquitetura & Recursos (SENTRYps3)
+<p align="center">
+  <img src="./docs/screenshots/sentryps3-shelf.png" alt="SENTRYps3 — Estante" width="48%" />
+  <img src="./docs/screenshots/sentryps3-detail.png" alt="SENTRYps3 — Detalhes da Obra" width="48%" />
+</p>
+
 * **Motor Gráfico RSX (`renderer.c`):**
   * Pool fixo de **96 MB de VRAM** (com fallback seguro para 48 MB): **6 slots × 16 MB** no modo paginado (`Ocidental`, `Mangá`, `Dupla 16:9`) ou **12 slots × 8 MB** no **Webtoon Streaming** contínuo.
   * Prefetch multi-thread na PPU (`+1`, `+2`, `-1`) e fila segura de liberação de VRAM (`rsxFree` adiado).
