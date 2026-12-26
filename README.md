@@ -79,7 +79,15 @@ Servidor web **self-hosted** escrito em **Go** (binário único com frontend emb
 
 ### Principais Recursos (SENTRYweb)
 <p align="center">
-  <img src="./docs/screenshots/sentryweb-settings.png" alt="SENTRYweb — Ajustes e Status do Servidor ARM64" width="640" />
+  <img src="./docs/screenshots/sentryweb-shelf.png" alt="SENTRYweb — Estante OLED" width="96%" />
+</p>
+<p align="center">
+  <img src="./docs/screenshots/sentryweb-detail.png" alt="SENTRYweb — Detalhes da Obra" width="48%" />
+  <img src="./docs/screenshots/sentryweb-reader.png" alt="SENTRYweb — Leitor" width="48%" />
+</p>
+<p align="center">
+  <img src="./docs/screenshots/sentryweb-stats.png" alt="SENTRYweb — Central do Leitor" width="48%" />
+  <img src="./docs/screenshots/sentryweb-settings.png" alt="SENTRYweb — Ajustes e SENTRYmanager" width="48%" />
 </p>
 
 * **Paridade 1:1 com o SENTRYdroid:** Mesma estética OLED, 5 pílulas de status, carrossel `EM ANDAMENTO`, header sticky, grade responsiva (3 colunas no mobile / fluida no desktop) e **16 conquistas** com pop-up estilo Steam e vibração (`navigator.vibrate`).
