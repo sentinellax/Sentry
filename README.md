@@ -79,7 +79,7 @@ gradle assembleRelease
 
 ## 🌐 2. SENTRYweb (`sentryweb/`)
 
-Servidor web **self-hosted** escrito em **Go** (binário único com frontend embutido via `//go:embed` e **SQLite WAL** sem CGO via `modernc.org/sqlite`). Foi arquitetado especificamente para rodar liso em hardware modesto como um **Raspberry Pi 3 (1 GB RAM + Cartão SD / CasaOS)**, delegando o processamento pesado (PDF, EPUB, Webtoon, Auto-Crop, Zoom/Pan) para o navegador do cliente.
+Servidor web **self-hosted** escrito em **Go** (binário único com frontend embutido via `//go:embed` e **SQLite WAL** sem CGO via `modernc.org/sqlite`). Foi arquitetado especificamente para rodar tranquilamente em hardware modesto, como um **Raspberry Pi 3 (1 GB RAM + Cartão SD / CasaOS)**, delegando o processamento pesado (PDF, EPUB, Webtoon, Auto-Crop, Zoom/Pan) para o navegador do cliente.
 
 ### Principais Recursos (SENTRYweb)
 <p align="center">
