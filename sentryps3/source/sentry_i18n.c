@@ -366,7 +366,9 @@ static const char *g_strings[STR_COUNT][LANG_COUNT] = {
     [STR_EXP_HDD]            = { "HD Interno", "Internal HDD", "Disco Interno", "HDD Interno", "Disque Interne", "Interne Festplatte", "Dahili Disk", "Внутр. диск", "내장 HDD", "内蔵HDD" },
     [STR_EXP_USB]            = { "Porta USB", "USB Port", "Puerto USB", "Porta USB", "Port USB", "USB-Anschluss", "USB Portu", "Порт USB", "USB 포트", "USBポート" },
     [STR_EXP_LAN]            = { "Rede LAN", "LAN Network", "Red LAN", "Rete LAN", "Reseau LAN", "LAN-Netzwerk", "LAN Ağı", "Локальная сеть", "LAN 네트워크", "LANネットワーク" },
-    [STR_PAGE_SHORT]         = { "Pag", "Pg", "Pag", "Pag", "P.", "S.", "Syf", "Стр.", "P.", "P." }
+    [STR_PAGE_SHORT]         = { "Pag", "Pg", "Pag", "Pag", "P.", "S.", "Syf", "Стр.", "P.", "P." },
+    [STR_SET_CHAP_COVERS]    = { "Capas Individuais por Capitulo", "Individual Chapter Covers", "Portadas por Capitulo", "Copertine per Capitolo", "Couvertures par Chapitre", "Eigene Kapitel-Cover", "Bölüme Özel Kapaklar", "Обложки для каждой главы", "챕터별 개별 표지", "チャプター別カバー表示" },
+    [STR_SET_CHAP_COVERS_TIP]= { "X/Quad: Extrai a 1a pagina real de cada capitulo no indice", "X/Square: Show each chapter's real 1st page cover in index", "X/Cuad: Muestra la 1a pagina real de cada capitulo", "X/Quad: Mostra la 1a pagina reale di ogni capitolo", "X/Carre: Affiche la 1re page reelle de chaque chapitre", "X/Quadrat: Zeigt das echte 1. Seiten-Cover je Kapitel", "X/Kare: Her bölümün gerçek ilk sayfa kapağını gösterir", "X/Квадрат: Показывать обложку 1-й стр. каждой главы", "X/네모: 목록에서 각 챕터의 실제 첫 페이지 표지 표시", "X/□: 目次に各話の実際の1ページ目カバーを表示" }
 };
 
 /* 16 Conquistas traduzidas nos 10 idiomas */

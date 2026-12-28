@@ -44,6 +44,7 @@ class ComicAdapter(
             val isHidden = com.cover.reader.data.AppPrefs.isSeriesHidden(context, series.folderPath)
             binding.txtTitle.text = if (isHidden) "🙈 ${series.title}" else series.title
             binding.txtTitle.isSelected = true
+            binding.txtBadgeHidden.visibility = if (isHidden) View.VISIBLE else View.GONE
 
             // Top-left: Sempre exibe o Formato do arquivo (CBZ, CBR, PDF, EPUB)
             binding.txtBadgeFormat.text = series.format.displayName

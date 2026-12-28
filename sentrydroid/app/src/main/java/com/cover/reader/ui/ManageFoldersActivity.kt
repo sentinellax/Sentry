@@ -121,6 +121,7 @@ class ManageFoldersActivity : AppCompatActivity() {
         lifecycleScope.launch {
             repository.scanDirectory(folder)
             loadFolders()
+            setResult(Activity.RESULT_OK)
             Toast.makeText(this@ManageFoldersActivity, getString(R.string.toast_folder_added), Toast.LENGTH_SHORT).show()
         }
     }
@@ -133,6 +134,7 @@ class ManageFoldersActivity : AppCompatActivity() {
                 repository.scanDirectory(folder)
             }
             loadFolders()
+            setResult(Activity.RESULT_OK)
             Toast.makeText(this@ManageFoldersActivity, getString(R.string.toast_folders_updated), Toast.LENGTH_SHORT).show()
         }
     }
@@ -150,6 +152,7 @@ class ManageFoldersActivity : AppCompatActivity() {
             lifecycleScope.launch {
                 repository.removeFolder(folder)
                 loadFolders()
+                setResult(Activity.RESULT_OK)
                 Toast.makeText(this@ManageFoldersActivity, getString(R.string.toast_folder_removed), Toast.LENGTH_SHORT).show()
             }
         }

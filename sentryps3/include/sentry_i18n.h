@@ -182,6 +182,8 @@ typedef enum UiStrId {
     STR_EXP_USB,
     STR_EXP_LAN,
     STR_PAGE_SHORT,
+    STR_SET_CHAP_COVERS,
+    STR_SET_CHAP_COVERS_TIP,
 
     STR_COUNT
 } UiStrId;

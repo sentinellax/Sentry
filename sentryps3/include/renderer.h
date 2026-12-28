@@ -34,6 +34,7 @@ typedef struct RendererStatus {
     CbzPageLayout  current_layout;
     ReadMode       read_mode;
     FitMode        fit_mode;
+    int            rotation;            /* 0, 90, 180, 270 graus */
     float          zoom;
     float          dimmer_alpha;        /* 0.0f (brilho total) .. 0.75f (escuro noite) */
     float          webtoon_scroll_y;
@@ -59,6 +60,8 @@ CbzResult renderer_step_page(int step);
 CbzResult renderer_set_read_mode(ReadMode mode);
 CbzResult renderer_cycle_read_mode(void);
 void      renderer_toggle_fit_mode(void);
+void      renderer_cycle_rotation(void);
+int       renderer_get_rotation(void);
 void      renderer_set_dimmer(float alpha);
 float     renderer_get_dimmer(void);
 

@@ -302,6 +302,8 @@ static CbzResult cbz_read_entire_disk_file(const char *path, uint8_t **out_buf, 
 struct CbzArchive {
     int            is_img_folder;
     int            is_http_chapter;
+    int            is_epub;
+    int            is_rtl;
     CbzFileStream  stream;
     mz_zip_archive zip;
     int            zip_initialized;
@@ -385,12 +387,24 @@ int cbz_is_supported_image_name(const char *filename) {
             cbz_strcasecmp_ascii(dot, ".gif")  == 0);
 }
 
+int cbz_is_epub_filename(const char *filename) {
+    if (!filename || filename[0] == '\0') return 0;
+    const char *dot = strrchr(filename, '.');
+    if (!dot || dot[1] == '\0') return 0;
+    return (cbz_strcasecmp_ascii(dot, ".epub") == 0);
+}
+
 int cbz_is_archive_filename(const char *filename) {
     if (!filename || filename[0] == '\0') return 0;
     const char *dot = strrchr(filename, '.');
     if (!dot || dot[1] == '\0') return 0;
-    return (cbz_strcasecmp_ascii(dot, ".cbz") == 0 ||
-            cbz_strcasecmp_ascii(dot, ".zip") == 0);
+    return (cbz_strcasecmp_ascii(dot, ".cbz")  == 0 ||
+            cbz_strcasecmp_ascii(dot, ".zip")  == 0 ||
+            cbz_strcasecmp_ascii(dot, ".epub") == 0);
+}
+
+int cbz_is_rtl(const CbzArchive *archive) {
+    return archive ? archive->is_rtl : 0;
 }
 
 int cbz_natural_compare(const char *a, const char *b) {
@@ -530,6 +544,418 @@ static CbzResult cbz_open_img_folder(const char *dirpath, CbzArchive *archive) {
     return CBZ_OK;
 }
 #endif
+
+/* ============================================================================
+ * Parser Leve de EPUB (OPF + Spine + XHTML <img>/<image> para Manga/HQ)
+ * ============================================================================ */
+typedef struct EpubManifestItem {
+    char id[96];
+    char href[384];
+    char media_type[64];
+    int  is_cover;
+} EpubManifestItem;
+
+static int epub_strnicmp(const char *a, const char *b, size_t n) {
+    for (size_t i = 0U; i < n; ++i) {
+        int ca = tolower((unsigned char)a[i]);
+        int cb = tolower((unsigned char)b[i]);
+        if (ca != cb) return ca - cb;
+        if (ca == 0) return 0;
+    }
+    return 0;
+}
+
+static const char *epub_stristr(const char *haystack, const char *needle) {
+    if (!haystack || !needle || !*needle) return haystack;
+    size_t nlen = strlen(needle);
+    for (const char *p = haystack; *p; ++p) {
+        if (epub_strnicmp(p, needle, nlen) == 0) return p;
+    }
+    return NULL;
+}
+
+static int epub_extract_attr(const char *tag_start, const char *tag_end, const char *attr, char *out, size_t out_sz) {
+    if (!tag_start || !tag_end || !attr || !out || out_sz == 0U) return 0;
+    out[0] = '\0';
+    size_t alen = strlen(attr);
+    const char *p = tag_start;
+    while (p < tag_end) {
+        if (epub_strnicmp(p, attr, alen) == 0) {
+            int prev_ok = (p == tag_start) || isspace((unsigned char)p[-1]) || p[-1] == ':';
+            const char *q = p + alen;
+            while (q < tag_end && isspace((unsigned char)*q)) ++q;
+            if (prev_ok && q < tag_end && *q == '=') {
+                ++q;
+                while (q < tag_end && isspace((unsigned char)*q)) ++q;
+                if (q < tag_end && (*q == '"' || *q == '\'')) {
+                    char quote = *q++;
+                    const char *val_end = q;
+                    while (val_end < tag_end && *val_end != quote) ++val_end;
+                    size_t len = (size_t)(val_end - q);
+                    if (len >= out_sz) len = out_sz - 1U;
+                    memcpy(out, q, len);
+                    out[len] = '\0';
+                    return 1;
+                }
+            }
+        }
+        ++p;
+    }
+    return 0;
+}
+
+static void epub_url_decode_inplace(char *s) {
+    char *r = s, *w = s;
+    while (*r) {
+        if (r[0] == '%' && isxdigit((unsigned char)r[1]) && isxdigit((unsigned char)r[2])) {
+            char hex[3] = { r[1], r[2], '\0' };
+            *w++ = (char)strtol(hex, NULL, 16);
+            r += 3;
+        } else if (strncmp(r, "&amp;", 5) == 0) {
+            *w++ = '&';
+            r += 5;
+        } else if (*r == '#' || *r == '?') {
+            break;
+        } else {
+            *w++ = *r++;
+        }
+    }
+    *w = '\0';
+}
+
+static void epub_resolve_path(const char *base_dir, const char *rel_href, char *out, size_t out_sz) {
+    char clean_rel[384];
+    snprintf(clean_rel, sizeof(clean_rel), "%s", rel_href ? rel_href : "");
+    epub_url_decode_inplace(clean_rel);
+
+    const char *src = clean_rel;
+    if (src[0] == '/') ++src;
+
+    char combined[512];
+    if (base_dir && base_dir[0] != '\0' && rel_href && rel_href[0] != '/') {
+        snprintf(combined, sizeof(combined), "%s%s", base_dir, src);
+    } else {
+        snprintf(combined, sizeof(combined), "%s", src);
+    }
+
+    /* Normaliza segmentos "." e ".." */
+    const char *segs[64];
+    int seg_lens[64];
+    int sc = 0;
+    const char *p = combined;
+    while (*p) {
+        while (*p == '/' || *p == '\\') ++p;
+        if (!*p) break;
+        const char *start = p;
+        while (*p && *p != '/' && *p != '\\') ++p;
+        int len = (int)(p - start);
+        if (len == 1 && start[0] == '.') {
+            continue;
+        } else if (len == 2 && start[0] == '.' && start[1] == '.') {
+            if (sc > 0) --sc;
+        } else if (sc < 64) {
+            segs[sc] = start;
+            seg_lens[sc] = len;
+            ++sc;
+        }
+    }
+
+    size_t pos = 0U;
+    for (int i = 0; i < sc && pos + 2U < out_sz; ++i) {
+        if (i > 0) out[pos++] = '/';
+        size_t copy_n = (size_t)seg_lens[i];
+        if (pos + copy_n >= out_sz) copy_n = out_sz - pos - 1U;
+        memcpy(out + pos, segs[i], copy_n);
+        pos += copy_n;
+    }
+    out[pos] = '\0';
+}
+
+static void epub_dirname(const char *path, char *out_dir, size_t out_sz) {
+    if (!path || !out_dir || out_sz == 0U) return;
+    const char *slash = strrchr(path, '/');
+    if (!slash) {
+        out_dir[0] = '\0';
+        return;
+    }
+    size_t len = (size_t)(slash - path + 1);
+    if (len >= out_sz) len = out_sz - 1U;
+    memcpy(out_dir, path, len);
+    out_dir[len] = '\0';
+}
+
+static int epub_locate_zip_entry(mz_zip_archive *zip, const char *path, mz_uint *out_idx) {
+    if (!zip || !path || path[0] == '\0') return 0;
+    int idx = mz_zip_reader_locate_file(zip, path, NULL, 0);
+    if (idx >= 0) {
+        *out_idx = (mz_uint)idx;
+        return 1;
+    }
+    mz_uint total = mz_zip_reader_get_num_files(zip);
+    mz_zip_archive_file_stat st;
+    for (mz_uint i = 0U; i < total; ++i) {
+        if (mz_zip_reader_is_file_a_directory(zip, i)) continue;
+        if (!mz_zip_reader_file_stat(zip, i, &st)) continue;
+        if (cbz_strcasecmp_ascii(st.m_filename, path) == 0) {
+            *out_idx = i;
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static char *epub_extract_text_entry(mz_zip_archive *zip, mz_uint idx, size_t max_bytes, size_t *out_len) {
+    mz_zip_archive_file_stat st;
+    if (!mz_zip_reader_file_stat(zip, idx, &st)) return NULL;
+    if (st.m_is_encrypted || st.m_uncomp_size == 0ULL || st.m_uncomp_size > (mz_uint64)max_bytes) return NULL;
+    size_t sz = (size_t)st.m_uncomp_size;
+    char *buf = (char *)malloc(sz + 1U);
+    if (!buf) return NULL;
+    if (!mz_zip_reader_extract_to_mem(zip, idx, buf, sz, 0)) {
+        free(buf);
+        return NULL;
+    }
+    buf[sz] = '\0';
+    if (out_len) *out_len = sz;
+    return buf;
+}
+
+static int epub_append_zip_image(
+    CbzArchive    *archive,
+    mz_uint        zip_idx,
+    CbzPageEntry **pages,
+    uint32_t      *count,
+    uint32_t      *cap,
+    int            insert_front
+) {
+    for (uint32_t i = 0U; i < *count; ++i) {
+        if ((*pages)[i].zip_index == (uint32_t)zip_idx) return 1; /* ja existe */
+    }
+    mz_zip_archive_file_stat st;
+    if (!mz_zip_reader_file_stat(&archive->zip, zip_idx, &st)) return 0;
+    if (st.m_is_encrypted || st.m_uncomp_size == 0ULL) return 0;
+    if (!cbz_is_supported_image_name(st.m_filename)) return 0;
+
+    if (*count >= *cap) {
+        uint32_t ncap = (*cap == 0U) ? 64U : (*cap * 2U);
+        CbzPageEntry *np = (CbzPageEntry *)realloc(*pages, (size_t)ncap * sizeof(CbzPageEntry));
+        if (!np) return 0;
+        *pages = np;
+        *cap   = ncap;
+    }
+    char *name_copy = cbz_strdup(st.m_filename);
+    if (!name_copy) return 0;
+
+    CbzPageEntry ent;
+    ent.zip_index   = (uint32_t)zip_idx;
+    ent.comp_size   = (uint64_t)st.m_comp_size;
+    ent.uncomp_size = (uint64_t)st.m_uncomp_size;
+    ent.filename    = name_copy;
+
+    if (insert_front && *count > 0U) {
+        memmove(&(*pages)[1], &(*pages)[0], (size_t)(*count) * sizeof(CbzPageEntry));
+        (*pages)[0] = ent;
+    } else {
+        (*pages)[*count] = ent;
+    }
+    (*count)++;
+    return 1;
+}
+
+static CbzResult cbz_open_epub_pages(CbzArchive *archive) {
+    mz_uint cont_idx = 0U;
+    char opf_path[384] = { 0 };
+
+    if (epub_locate_zip_entry(&archive->zip, "META-INF/container.xml", &cont_idx)) {
+        char *cxml = epub_extract_text_entry(&archive->zip, cont_idx, 256U * 1024U, NULL);
+        if (cxml) {
+            const char *rf = epub_stristr(cxml, "<rootfile");
+            if (rf) {
+                const char *rf_end = strchr(rf, '>');
+                if (rf_end) epub_extract_attr(rf, rf_end, "full-path", opf_path, sizeof(opf_path));
+            }
+            free(cxml);
+        }
+    }
+
+    mz_uint opf_idx = 0U;
+    if (opf_path[0] == '\0' || !epub_locate_zip_entry(&archive->zip, opf_path, &opf_idx)) {
+        mz_uint total = mz_zip_reader_get_num_files(&archive->zip);
+        mz_zip_archive_file_stat st;
+        int found_opf = 0;
+        for (mz_uint i = 0U; i < total; ++i) {
+            if (!mz_zip_reader_file_stat(&archive->zip, i, &st)) continue;
+            size_t flen = strlen(st.m_filename);
+            if (flen > 4U && cbz_strcasecmp_ascii(st.m_filename + flen - 4U, ".opf") == 0) {
+                snprintf(opf_path, sizeof(opf_path), "%s", st.m_filename);
+                opf_idx = i;
+                found_opf = 1;
+                break;
+            }
+        }
+        if (!found_opf) return CBZ_ERR_NO_IMAGES;
+    }
+
+    char *opf = epub_extract_text_entry(&archive->zip, opf_idx, 2U * 1024U * 1024U, NULL);
+    if (!opf) return CBZ_ERR_NO_IMAGES;
+
+    char opf_dir[256] = { 0 };
+    epub_dirname(opf_path, opf_dir, sizeof(opf_dir));
+
+    /* 1. Coleta <meta name="cover" content="..."/> se existir */
+    char cover_meta_id[96] = { 0 };
+    const char *mp = opf;
+    while ((mp = epub_stristr(mp, "<meta")) != NULL) {
+        const char *me = strchr(mp, '>');
+        if (!me) break;
+        char mname[64], mcont[96];
+        if (epub_extract_attr(mp, me, "name", mname, sizeof(mname)) &&
+            cbz_strcasecmp_ascii(mname, "cover") == 0) {
+            if (epub_extract_attr(mp, me, "content", mcont, sizeof(mcont))) {
+                snprintf(cover_meta_id, sizeof(cover_meta_id), "%s", mcont);
+                break;
+            }
+        }
+        mp = me + 1;
+    }
+
+    /* 2. Coleta itens do <manifest> */
+    uint32_t m_cap = 256U, m_cnt = 0U;
+    EpubManifestItem *mitems = (EpubManifestItem *)calloc(m_cap, sizeof(EpubManifestItem));
+    if (!mitems) {
+        free(opf);
+        return CBZ_ERR_OUT_OF_MEMORY;
+    }
+
+    const char *ip = opf;
+    while ((ip = epub_stristr(ip, "<item")) != NULL) {
+        if (isspace((unsigned char)ip[5])) {
+            const char *ie = strchr(ip, '>');
+            if (!ie) break;
+            if (m_cnt >= m_cap) {
+                uint32_t ncap = m_cap * 2U;
+                EpubManifestItem *nm = (EpubManifestItem *)realloc(mitems, (size_t)ncap * sizeof(EpubManifestItem));
+                if (!nm) break;
+                mitems = nm;
+                m_cap = ncap;
+            }
+            EpubManifestItem *it = &mitems[m_cnt];
+            memset(it, 0, sizeof(*it));
+            char props[96] = { 0 };
+            if (epub_extract_attr(ip, ie, "id", it->id, sizeof(it->id)) &&
+                epub_extract_attr(ip, ie, "href", it->href, sizeof(it->href))) {
+                epub_extract_attr(ip, ie, "media-type", it->media_type, sizeof(it->media_type));
+                epub_extract_attr(ip, ie, "properties", props, sizeof(props));
+                if (epub_stristr(props, "cover-image") != NULL ||
+                    (cover_meta_id[0] != '\0' && strcmp(it->id, cover_meta_id) == 0)) {
+                    it->is_cover = 1;
+                }
+                m_cnt++;
+            }
+            ip = ie + 1;
+        } else {
+            ip += 5;
+        }
+    }
+
+    /* 3. Verifica <spine page-progression-direction="rtl"> e percorre <itemref> */
+    CbzPageEntry *pages = NULL;
+    uint32_t p_cnt = 0U, p_cap = 0U;
+
+    const char *sp = epub_stristr(opf, "<spine");
+    if (sp) {
+        const char *se = strchr(sp, '>');
+        if (se) {
+            char dir_val[32];
+            if (epub_extract_attr(sp, se, "page-progression-direction", dir_val, sizeof(dir_val)) &&
+                cbz_strcasecmp_ascii(dir_val, "rtl") == 0) {
+                archive->is_rtl = 1;
+            }
+        }
+        const char *rp = sp;
+        while ((rp = epub_stristr(rp, "<itemref")) != NULL) {
+            const char *re = strchr(rp, '>');
+            if (!re) break;
+            char idref[96];
+            if (epub_extract_attr(rp, re, "idref", idref, sizeof(idref))) {
+                const EpubManifestItem *found = NULL;
+                for (uint32_t k = 0U; k < m_cnt; ++k) {
+                    if (strcmp(mitems[k].id, idref) == 0) {
+                        found = &mitems[k];
+                        break;
+                    }
+                }
+                if (found) {
+                    char resolved[512];
+                    epub_resolve_path(opf_dir, found->href, resolved, sizeof(resolved));
+                    mz_uint zidx = 0U;
+                    if (epub_locate_zip_entry(&archive->zip, resolved, &zidx)) {
+                        if (cbz_is_supported_image_name(resolved)) {
+                            epub_append_zip_image(archive, zidx, &pages, &p_cnt, &p_cap, 0);
+                        } else {
+                            char *xhtml = epub_extract_text_entry(&archive->zip, zidx, 512U * 1024U, NULL);
+                            if (xhtml) {
+                                char xdir[256] = { 0 };
+                                epub_dirname(resolved, xdir, sizeof(xdir));
+                                const char *xp = xhtml;
+                                while (*xp) {
+                                    const char *tag_img   = epub_stristr(xp, "<img");
+                                    const char *tag_image = epub_stristr(xp, "<image");
+                                    const char *tag = NULL;
+                                    if (tag_img && tag_image) tag = (tag_img < tag_image) ? tag_img : tag_image;
+                                    else tag = tag_img ? tag_img : tag_image;
+                                    if (!tag) break;
+                                    const char *te = strchr(tag, '>');
+                                    if (!te) break;
+                                    char src[384] = { 0 };
+                                    if (!epub_extract_attr(tag, te, "src", src, sizeof(src))) {
+                                        epub_extract_attr(tag, te, "href", src, sizeof(src));
+                                    }
+                                    if (src[0] != '\0') {
+                                        char img_path[512];
+                                        epub_resolve_path(xdir, src, img_path, sizeof(img_path));
+                                        mz_uint izidx = 0U;
+                                        if (epub_locate_zip_entry(&archive->zip, img_path, &izidx)) {
+                                            epub_append_zip_image(archive, izidx, &pages, &p_cnt, &p_cap, 0);
+                                        }
+                                    }
+                                    xp = te + 1;
+                                }
+                                free(xhtml);
+                            }
+                        }
+                    }
+                }
+            }
+            rp = re + 1;
+        }
+    }
+
+    /* 4. Garante que a capa (se existir no manifest) fique disponivel se nao estiver no spine */
+    for (uint32_t k = 0U; k < m_cnt; ++k) {
+        if (mitems[k].is_cover) {
+            char cov_path[512];
+            epub_resolve_path(opf_dir, mitems[k].href, cov_path, sizeof(cov_path));
+            mz_uint czidx = 0U;
+            if (epub_locate_zip_entry(&archive->zip, cov_path, &czidx)) {
+                epub_append_zip_image(archive, czidx, &pages, &p_cnt, &p_cap, 1);
+            }
+            break;
+        }
+    }
+
+    free(mitems);
+    free(opf);
+
+    if (p_cnt == 0U) {
+        free(pages);
+        return CBZ_ERR_NO_IMAGES;
+    }
+
+    archive->pages      = pages;
+    archive->page_count = p_cnt;
+    return CBZ_OK;
+}
 
 CbzResult cbz_open(const char *filepath, CbzArchive **out_archive) {
     if (!filepath || filepath[0] == '\0' || !out_archive) {
@@ -695,8 +1121,32 @@ CbzResult cbz_open(const char *filepath, CbzArchive **out_archive) {
 #endif
 
     if (cbz_stream_open(&archive->stream, filepath) != 0) {
-        cbz_close(archive);
-        return CBZ_ERR_IO_OPEN;
+        /* Suporte a subcapitulo virtual dentro de um CBZ de volume: "caminho.cbz#Subpasta/" */
+        const char *hash = strchr(filepath, '#');
+        if (hash && hash > filepath) {
+            char base_path[512];
+            size_t blen = (size_t)(hash - filepath);
+            if (blen >= sizeof(base_path)) blen = sizeof(base_path) - 1U;
+            memcpy(base_path, filepath, blen);
+            base_path[blen] = '\0';
+            if (cbz_stream_open(&archive->stream, base_path) != 0) {
+                cbz_close(archive);
+                return CBZ_ERR_IO_OPEN;
+            }
+        } else {
+            cbz_close(archive);
+            return CBZ_ERR_IO_OPEN;
+        }
+    }
+
+    const char *sub_prefix = NULL;
+    size_t      sub_len    = 0U;
+    {
+        const char *hash = strchr(filepath, '#');
+        if (hash && hash[1] != '\0') {
+            sub_prefix = hash + 1;
+            sub_len    = strlen(sub_prefix);
+        }
     }
 
     if (archive->stream.file_size < 22ULL) {
@@ -713,6 +1163,14 @@ CbzResult cbz_open(const char *filepath, CbzArchive **out_archive) {
         return CBZ_ERR_ZIP_INVALID;
     }
     archive->zip_initialized = 1;
+    archive->is_epub         = cbz_is_epub_filename(filepath);
+
+    if (archive->is_epub) {
+        if (cbz_open_epub_pages(archive) == CBZ_OK && archive->page_count > 0U) {
+            *out_archive = archive;
+            return CBZ_OK;
+        }
+    }
 
     mz_uint total_entries = mz_zip_reader_get_num_files(&archive->zip);
     if (total_entries == 0U) {
@@ -726,6 +1184,7 @@ CbzResult cbz_open(const char *filepath, CbzArchive **out_archive) {
         if (mz_zip_reader_is_file_a_directory(&archive->zip, i)) continue;
         if (!mz_zip_reader_file_stat(&archive->zip, i, &stat)) continue;
         if (stat.m_is_encrypted || stat.m_uncomp_size == 0ULL) continue;
+        if (sub_prefix && strncmp(stat.m_filename, sub_prefix, sub_len) != 0) continue;
         if (cbz_is_supported_image_name(stat.m_filename)) ++image_count;
     }
 
@@ -745,6 +1204,7 @@ CbzResult cbz_open(const char *filepath, CbzArchive **out_archive) {
         if (mz_zip_reader_is_file_a_directory(&archive->zip, i)) continue;
         if (!mz_zip_reader_file_stat(&archive->zip, i, &stat)) continue;
         if (stat.m_is_encrypted || stat.m_uncomp_size == 0ULL) continue;
+        if (sub_prefix && strncmp(stat.m_filename, sub_prefix, sub_len) != 0) continue;
         if (!cbz_is_supported_image_name(stat.m_filename)) continue;
 
         char *name_copy = cbz_strdup(stat.m_filename);
@@ -767,6 +1227,69 @@ CbzResult cbz_open(const char *filepath, CbzArchive **out_archive) {
 
     *out_archive = archive;
     return CBZ_OK;
+}
+
+static int cbz_prefix_qsort_cmp(const void *a, const void *b) {
+    return cbz_natural_compare((const char *)a, (const char *)b);
+}
+
+int cbz_scan_internal_chapters(const char *filepath, char out_prefixes[][160], int max_chapters) {
+    if (!filepath || !out_prefixes || max_chapters <= 1) return 0;
+    if (cbz_is_epub_filename(filepath) || strncmp(filepath, "sw", 2) == 0) return 0;
+
+    CbzFileStream stream;
+    if (cbz_stream_open(&stream, filepath) != 0) return 0;
+    if (stream.file_size < 22ULL) {
+        cbz_stream_close(&stream);
+        return 0;
+    }
+
+    mz_zip_archive zip;
+    mz_zip_zero_struct(&zip);
+    zip.m_pRead      = cbz_miniz_read_callback;
+    zip.m_pIO_opaque = &stream;
+    if (!mz_zip_reader_init(&zip, stream.file_size, 0)) {
+        cbz_stream_close(&stream);
+        return 0;
+    }
+
+    int count = 0;
+    mz_uint total = mz_zip_reader_get_num_files(&zip);
+    mz_zip_archive_file_stat st;
+    for (mz_uint i = 0U; i < total; ++i) {
+        if (mz_zip_reader_is_file_a_directory(&zip, i)) continue;
+        if (!mz_zip_reader_file_stat(&zip, i, &st)) continue;
+        if (st.m_is_encrypted || st.m_uncomp_size == 0ULL) continue;
+        if (!cbz_is_supported_image_name(st.m_filename)) continue;
+
+        const char *slash = strrchr(st.m_filename, '/');
+        if (!slash) continue;
+        size_t plen = (size_t)(slash - st.m_filename + 1);
+        if (plen >= 160U) continue;
+
+        char pref[160];
+        memcpy(pref, st.m_filename, plen);
+        pref[plen] = '\0';
+
+        int dup = 0;
+        for (int k = 0; k < count; ++k) {
+            if (strcmp(out_prefixes[k], pref) == 0) {
+                dup = 1;
+                break;
+            }
+        }
+        if (!dup && count < max_chapters) {
+            memcpy(out_prefixes[count], pref, plen + 1U);
+            count++;
+        }
+    }
+
+    mz_zip_reader_end(&zip);
+    cbz_stream_close(&stream);
+
+    if (count < 2) return 0;
+    qsort(out_prefixes, (size_t)count, 160U, cbz_prefix_qsort_cmp);
+    return count;
 }
 
 void cbz_close(CbzArchive *archive) {

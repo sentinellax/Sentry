@@ -118,6 +118,9 @@ void cbz_free_page(CbzDecodedPage *page);
 int         cbz_natural_compare(const char *a, const char *b);
 int         cbz_is_supported_image_name(const char *filename);
 int         cbz_is_archive_filename(const char *filename);
+int         cbz_is_epub_filename(const char *filename);
+int         cbz_is_rtl(const CbzArchive *archive);
+int         cbz_scan_internal_chapters(const char *filepath, char out_prefixes[][160], int max_chapters);
 const char *cbz_result_to_string(CbzResult err);
 
 #ifdef __cplusplus

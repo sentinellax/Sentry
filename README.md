@@ -5,9 +5,9 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/SENTRYdroid-v1.8.9.0-00E5FF?style=for-the-badge&logo=android&logoColor=white" alt="SENTRYdroid" />
+  <img src="https://img.shields.io/badge/SENTRYdroid-v1.8.9.3-00E5FF?style=for-the-badge&logo=android&logoColor=white" alt="SENTRYdroid" />
   <img src="https://img.shields.io/badge/SENTRYweb-Go%20%2B%20SQLite-00E5FF?style=for-the-badge&logo=go&logoColor=white" alt="SENTRYweb" />
-  <img src="https://img.shields.io/badge/SENTRYps3-v1.7.3-00E5FF?style=for-the-badge&logo=playstation&logoColor=white" alt="SENTRYps3" />
+  <img src="https://img.shields.io/badge/SENTRYps3-v1.7.4-00E5FF?style=for-the-badge&logo=playstation&logoColor=white" alt="SENTRYps3" />
 </p>
 
 O **Sentry** é um ecossistema completo de leitura com identidade visual **OLED Dark** (`#000000` / `#0F1115` / Ciano `#00E5FF`), sistema compartilhado de **16 conquistas** (com pop-up estilo Steam), estatísticas reais de leitura e sincronização em rede local (**LAN**).
@@ -33,13 +33,13 @@ flowchart LR
 
 | Módulo | Pasta | Plataforma | Stack Principal | Versão Atual | Formatos Suportados | Rede / Sync |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **SENTRYdroid** | [`sentrydroid/`](./sentrydroid) | Android 5.0+ (`minSdk 21`) | Kotlin, Gradle, Coil, Junrar, AVIF | **`v1.8.9.0`** (`118`) | CBZ, CBR (RAR4/5), EPUB, PDF, IMG, AVIF | Cliente **SENTRYweb** (streaming + sync bidirecional) |
+| **SENTRYdroid** | [`sentrydroid/`](./sentrydroid) | Android 5.0+ (`minSdk 21`) | Kotlin, Gradle, Coil, Junrar, AVIF | **`v1.8.9.3`** (`121`) | CBZ, CBR (RAR4/5), EPUB, PDF, IMG, AVIF | Cliente **SENTRYweb** (streaming + sync bidirecional) |
 | **SENTRYweb** | [`sentryweb/`](./sentryweb) | Linux, Windows, ARM (Pi 3), Docker | Go (`//go:embed`), SQLite WAL, JS/CSS | **Self-Hosted** | CBZ, CBR, EPUB, PDF (`206 Range`), IMG | Servidor central REST + **AniList / MangaDex / MAL** |
-| **SENTRYps3** | [`sentryps3/`](./sentryps3) | PlayStation 3 (CFW / HEN) | C, PSL1GHT, Tiny3D (RSX), Cell PPU/SPU | **`v1.7.3`** (`01.73`) | CBZ, ZIP, JPG, PNG, WebP (+ MP3 de fundo) | Cliente **SENTRYweb** (HTTP) + **SMBv2/v3** + USB NTFS/exFAT |
+| **SENTRYps3** | [`sentryps3/`](./sentryps3) | PlayStation 3 (CFW / HEN) | C, PSL1GHT, Tiny3D (RSX), Cell PPU/SPU | **`v1.7.4`** (`01.74`) | CBZ, ZIP, EPUB, JPG, PNG, WebP (+ MP3 de fundo) | Cliente **SENTRYweb** (HTTP) + **SMBv2/v3** + USB NTFS/exFAT |
 
 ---
 
-## 📱 1. SENTRYdroid (`sentrydroid/`) — `v1.8.9.0`
+## 📱 1. SENTRYdroid (`sentrydroid/`) — `v1.8.9.3`
 
 Aplicativo Android nativo (ID `com.sentinellax.sentrydroid`) projetado para leitura fluida em telas AMOLED/OLED, com suporte completo a bibliotecas locais e integração transparente com o servidor **SENTRYweb** na rede Wi-Fi.
 
@@ -135,7 +135,7 @@ Servidor web **self-hosted** escrito em **Go** (binário único com frontend emb
 
 ---
 
-## 🎮 3. SENTRYps3 (`sentryps3/`) — `v1.7.3`
+## 🎮 3. SENTRYps3 (`sentryps3/`) — `v1.7.4`
 
 Leitor homebrew nativo de alta performance para **PlayStation 3 (CFW e HEN)** escrito em **C** com **PSL1GHT** e **Tiny3D (RSX)**, aproveitando a arquitetura Cell BE (PPU + SPU) com loop a **60 FPS**.
 

@@ -1040,20 +1040,31 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             try {
                 if (silent && allBooks.isNotEmpty()) {
-                    // Fast path on resume: refresh metadata in background without re-scanning disk or blocking UI
-                    withContext(Dispatchers.IO) {
+                    // Fast path on resume: refresh metadata and detect newly scanned/removed books
+                    val updatedList = withContext(Dispatchers.IO) {
                         val saved = repository.loadSavedMetadata()
-                        val map = saved.associateBy { it.id }
-                        for (b in allBooks) {
-                            map[b.id]?.let {
-                                b.currentPage = it.currentPage
-                                b.totalPages = it.totalPages
-                                b.isFinished = it.isFinished
-                                b.lastReadTime = it.lastReadTime
-                                b.isFavorite = it.isFavorite
-                                b.favoriteReadingState = it.favoriteReadingState
+                        val existingIds = allBooks.map { it.id }.toSet()
+                        val hasCountOrIdChange = saved.size != allBooks.size || saved.any { !existingIds.contains(it.id) }
+                        if (hasCountOrIdChange) {
+                            repository.getLibraryBooks()
+                        } else {
+                            val map = saved.associateBy { it.id }
+                            for (b in allBooks) {
+                                map[b.id]?.let {
+                                    b.currentPage = it.currentPage
+                                    b.totalPages = it.totalPages
+                                    b.isFinished = it.isFinished
+                                    b.lastReadTime = it.lastReadTime
+                                    b.isFavorite = it.isFavorite
+                                    b.favoriteReadingState = it.favoriteReadingState
+                                }
                             }
+                            null
                         }
+                    }
+                    if (updatedList != null) {
+                        allBooks = updatedList
+                        startBackgroundCoverExtraction()
                     }
                     buildSeriesAndFoldersCache()
                 } else {

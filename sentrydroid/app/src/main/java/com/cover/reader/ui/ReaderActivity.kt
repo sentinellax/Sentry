@@ -135,19 +135,80 @@ class ReaderActivity : AppCompatActivity() {
         }
 
         if (comicBook == null) {
+            val dataUri = intent.data
+            if (dataUri != null && dataUri.scheme == "content") {
+                binding.drawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED)
+                lifecycleScope.launch {
+                    val resolved = withContext(Dispatchers.IO) { resolveExternalUriToBook(dataUri) }
+                    if (resolved != null) {
+                        comicBook = resolved
+                        startReaderSession()
+                    } else {
+                        Toast.makeText(this@ReaderActivity, getString(R.string.reader_error_load), Toast.LENGTH_SHORT).show()
+                        finish()
+                    }
+                }
+                return
+            }
+
             Toast.makeText(this, getString(R.string.reader_error_load), Toast.LENGTH_SHORT).show()
             finish()
             return
         }
 
         binding.drawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED)
+        startReaderSession()
+    }
 
+    private fun startReaderSession() {
         restoreSeriesPreferences()
         setupViews()
         setupDrawer()
         loadBook()
         scheduleAutoHide()
         updateTaskDescription()
+    }
+
+    private fun resolveExternalUriToBook(uri: android.net.Uri): ComicBook? {
+        return try {
+            var displayName: String? = null
+            contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val idx = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                    if (idx >= 0) displayName = cursor.getString(idx)
+                }
+            }
+            val fallbackName = uri.lastPathSegment?.substringAfterLast('/')?.substringAfterLast(':')
+            val rawName = (displayName ?: fallbackName ?: "external_comic.cbz")
+                .replace(Regex("[\\\\/:*?\"<>|]"), "_")
+
+            val extDir = File(cacheDir, "external_open").apply { mkdirs() }
+            extDir.listFiles()?.forEach { old -> runCatching { old.delete() } }
+
+            val targetFile = File(extDir, rawName)
+            contentResolver.openInputStream(uri)?.use { input ->
+                targetFile.outputStream().use { output ->
+                    input.copyTo(output, bufferSize = 64 * 1024)
+                }
+            } ?: return null
+
+            val format = BookFormat.fromFile(targetFile) ?: BookFormat.CBZ
+            ComicBook(
+                id = repository.generateFileId(targetFile),
+                title = targetFile.nameWithoutExtension,
+                filePath = targetFile.absolutePath,
+                format = format,
+                coverPath = null,
+                totalPages = 0,
+                currentPage = 0,
+                lastReadTime = System.currentTimeMillis(),
+                isFinished = false,
+                fileSize = targetFile.length()
+            )
+        } catch (e: Exception) {
+            e.printStackTrace()
+            null
+        }
     }
 
     private fun restoreSeriesPreferences() {
@@ -206,8 +267,8 @@ class ReaderActivity : AppCompatActivity() {
         val book = comicBook ?: return
 
         // 1. Linha 1: Nome da Obra + Capítulo com Sidescroller Marquee Automático
-        val seriesName = currentSeries?.title 
-            ?: File(book.filePath).parentFile?.name 
+        val seriesName = currentSeries?.title
+            ?: File(book.filePath).parentFile?.name?.takeIf { it != "external_open" }
             ?: ""
         val displayTitle = if (seriesName.isNotBlank() && !book.title.startsWith(seriesName, ignoreCase = true)) {
             "$seriesName • ${book.title}"

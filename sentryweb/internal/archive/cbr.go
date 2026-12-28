@@ -4,6 +4,7 @@ import (
 	"crypto/sha1"
 	"encoding/hex"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -26,11 +27,17 @@ type cbrCacheEntry struct {
 	lastUsed  time.Time
 }
 
+type cbrTool struct {
+	name string
+	path string
+}
+
 type CBRManager struct {
 	mu       sync.Mutex
 	baseDir  string
 	toolName string
 	toolPath string
+	tools    []cbrTool
 	entries  map[string]*cbrCacheEntry
 	total    int64
 }
@@ -91,23 +98,45 @@ func (m *CBRManager) detectTool() {
 			`C:\Program Files (x86)\7-Zip\7z.exe`,
 		}},
 	}
+	m.tools = nil
+	m.toolName = ""
+	m.toolPath = ""
+	seen := make(map[string]bool)
 	for _, c := range candidates {
 		for _, bin := range c.bins {
 			if bin == "" || bin == "unrar.exe" || bin == "UnRAR.exe" || bin == "7z.exe" {
 				continue
 			}
+			var found string
 			if p, err := exec.LookPath(bin); err == nil {
-				m.toolName = c.name
-				m.toolPath = p
-				return
+				found = p
+			} else if _, err := os.Stat(bin); err == nil {
+				found = bin
 			}
-			if _, err := os.Stat(bin); err == nil {
-				m.toolName = c.name
-				m.toolPath = bin
-				return
+			if found != "" && !seen[c.name] {
+				seen[c.name] = true
+				m.tools = append(m.tools, cbrTool{name: c.name, path: found})
+				if m.toolName == "" {
+					m.toolName = c.name
+					m.toolPath = found
+				}
+				break
 			}
 		}
 	}
+}
+
+func isZipMagic(filePath string) bool {
+	f, err := os.Open(filePath)
+	if err != nil {
+		return false
+	}
+	defer f.Close()
+	var hdr [2]byte
+	if _, err := io.ReadFull(f, hdr[:]); err != nil {
+		return false
+	}
+	return hdr[0] == 'P' && hdr[1] == 'K'
 }
 
 func (m *CBRManager) ToolInfo() string {
@@ -139,6 +168,9 @@ func fileKey(filePath string) string {
 }
 
 func (m *CBRManager) ListPagesQuick(filePath string) ([]string, error) {
+	if isZipMagic(filePath) {
+		return ListCBZPages(filePath, "")
+	}
 	m.mu.Lock()
 	key := fileKey(filePath)
 	if entry, ok := m.entries[key]; ok {
@@ -147,54 +179,58 @@ func (m *CBRManager) ListPagesQuick(filePath string) ([]string, error) {
 		m.mu.Unlock()
 		return cp, nil
 	}
-	toolName := m.toolName
-	toolPath := m.toolPath
+	tools := append([]cbrTool(nil), m.tools...)
 	m.mu.Unlock()
 
-	if toolPath == "" {
+	if len(tools) == 0 {
 		return nil, fmt.Errorf("nenhum extrator RAR encontrado (instale unrar, bsdtar ou 7z)")
 	}
 
-	var cmd *exec.Cmd
-	switch toolName {
-	case "unrar":
-		cmd = exec.Command(toolPath, "lb", "-p-", filePath)
-	case "bsdtar":
-		cmd = exec.Command(toolPath, "-tf", filePath)
-	case "7z":
-		cmd = exec.Command(toolPath, "l", "-slt", "-ba", filePath)
-	}
-	out, err := cmd.Output()
-	if err != nil {
-		return nil, fmt.Errorf("list cbr (%s): %w", toolName, err)
-	}
-
-	var pages []string
-	lines := strings.Split(string(out), "\n")
-	for _, line := range lines {
-		line = strings.TrimSpace(strings.TrimSuffix(line, "\r"))
-		if toolName == "7z" {
-			if !strings.HasPrefix(line, "Path = ") {
-				continue
-			}
-			line = strings.TrimPrefix(line, "Path = ")
+	var lastErr error
+	for _, tl := range tools {
+		var cmd *exec.Cmd
+		switch tl.name {
+		case "unrar":
+			cmd = exec.Command(tl.path, "lb", "-p-", filePath)
+		case "bsdtar":
+			cmd = exec.Command(tl.path, "-tf", filePath)
+		case "7z":
+			cmd = exec.Command(tl.path, "l", "-slt", "-ba", filePath)
 		}
-		if line == "" {
+		out, err := cmd.Output()
+		if err != nil {
+			lastErr = fmt.Errorf("list cbr (%s): %w", tl.name, err)
 			continue
 		}
-		if natural.IsImageFile(line) {
-			pages = append(pages, line)
+
+		var pages []string
+		lines := strings.Split(string(out), "\n")
+		for _, line := range lines {
+			line = strings.TrimSpace(strings.TrimSuffix(line, "\r"))
+			if tl.name == "7z" {
+				if !strings.HasPrefix(line, "Path = ") {
+					continue
+				}
+				line = strings.TrimPrefix(line, "Path = ")
+			}
+			if line == "" {
+				continue
+			}
+			if natural.IsImageFile(line) {
+				pages = append(pages, line)
+			}
 		}
+		sort.Slice(pages, func(i, j int) bool {
+			return natural.Less(pages[i], pages[j])
+		})
+		return pages, nil
 	}
-	sort.Slice(pages, func(i, j int) bool {
-		return natural.Less(pages[i], pages[j])
-	})
-	return pages, nil
+	return nil, lastErr
 }
 
 func (m *CBRManager) ReadSingleImage(filePath, entryName string) ([]byte, string, error) {
-	if m.toolPath == "" {
-		return nil, "", fmt.Errorf("extrator RAR indisponível")
+	if isZipMagic(filePath) {
+		return ReadCBZEntry(filePath, entryName)
 	}
 	m.mu.Lock()
 	if entry, ok := m.entries[fileKey(filePath)]; ok {
@@ -208,31 +244,47 @@ func (m *CBRManager) ReadSingleImage(filePath, entryName string) ([]byte, string
 			}
 		}
 	}
-	toolName := m.toolName
-	toolPath := m.toolPath
+	tools := append([]cbrTool(nil), m.tools...)
 	m.mu.Unlock()
 
-	var cmd *exec.Cmd
-	switch toolName {
-	case "unrar":
-		cmd = exec.Command(toolPath, "p", "-inul", "-p-", filePath, entryName)
-	case "bsdtar":
-		cmd = exec.Command(toolPath, "-xOf", filePath, entryName)
-	case "7z":
-		cmd = exec.Command(toolPath, "e", "-so", "-bd", filePath, entryName)
+	if len(tools) == 0 {
+		return nil, "", fmt.Errorf("extrator RAR indisponível")
 	}
-	data, err := cmd.Output()
-	if err != nil {
-		return nil, "", fmt.Errorf("extract cbr entry: %w", err)
+
+	var lastErr error
+	for _, tl := range tools {
+		var cmd *exec.Cmd
+		switch tl.name {
+		case "unrar":
+			cmd = exec.Command(tl.path, "p", "-inul", "-p-", filePath, entryName)
+		case "bsdtar":
+			cmd = exec.Command(tl.path, "-xOf", filePath, entryName)
+		case "7z":
+			cmd = exec.Command(tl.path, "e", "-so", "-bd", filePath, entryName)
+		}
+		data, err := cmd.Output()
+		if err != nil {
+			lastErr = fmt.Errorf("extract cbr entry (%s): %w", tl.name, err)
+			continue
+		}
+		return data, MimeFromName(entryName), nil
 	}
-	return data, MimeFromName(entryName), nil
+	return nil, "", lastErr
 }
 
 func (m *CBRManager) EnsureExtracted(filePath string) (*cbrCacheEntry, error) {
+	if isZipMagic(filePath) {
+		pages, err := ListCBZPages(filePath, "")
+		if err != nil {
+			return nil, err
+		}
+		return &cbrCacheEntry{key: fileKey(filePath), pages: pages}, nil
+	}
+
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	if m.toolPath == "" {
+	if len(m.tools) == 0 {
 		return nil, fmt.Errorf("nenhum utilitário RAR encontrado no sistema (instale unrar, bsdtar ou 7z)")
 	}
 
@@ -249,23 +301,32 @@ func (m *CBRManager) EnsureExtracted(filePath string) (*cbrCacheEntry, error) {
 	m.evictLocked(MaxCBRCacheBytes / 2)
 
 	targetDir := filepath.Join(m.baseDir, key)
-	_ = os.RemoveAll(targetDir)
-	if err := os.MkdirAll(targetDir, 0755); err != nil {
-		return nil, err
-	}
-
-	var cmd *exec.Cmd
-	switch m.toolName {
-	case "unrar":
-		cmd = exec.Command(m.toolPath, "x", "-o+", "-inul", "-p-", filePath, targetDir+string(os.PathSeparator))
-	case "bsdtar":
-		cmd = exec.Command(m.toolPath, "-xf", filePath, "-C", targetDir)
-	case "7z":
-		cmd = exec.Command(m.toolPath, "x", "-y", "-bd", "-o"+targetDir, filePath)
-	}
-	if out, err := cmd.CombinedOutput(); err != nil {
+	var extracted bool
+	var lastErr error
+	for _, tl := range m.tools {
 		_ = os.RemoveAll(targetDir)
-		return nil, fmt.Errorf("extract cbr failed (%s): %v %s", m.toolName, err, string(out))
+		if err := os.MkdirAll(targetDir, 0755); err != nil {
+			return nil, err
+		}
+		var cmd *exec.Cmd
+		switch tl.name {
+		case "unrar":
+			cmd = exec.Command(tl.path, "x", "-o+", "-inul", "-p-", filePath, targetDir+string(os.PathSeparator))
+		case "bsdtar":
+			cmd = exec.Command(tl.path, "-xf", filePath, "-C", targetDir)
+		case "7z":
+			cmd = exec.Command(tl.path, "x", "-y", "-bd", "-o"+targetDir, filePath)
+		}
+		if out, err := cmd.CombinedOutput(); err != nil {
+			lastErr = fmt.Errorf("extract cbr failed (%s): %v %s", tl.name, err, string(out))
+			continue
+		}
+		extracted = true
+		break
+	}
+	if !extracted {
+		_ = os.RemoveAll(targetDir)
+		return nil, lastErr
 	}
 
 	var pages []string
@@ -332,15 +393,34 @@ func (m *CBRManager) evictExceptLocked(targetBytes int64, keepKey string) {
 	}
 }
 
-func (m *CBRManager) ReadPage(filePath string, idx int) ([]byte, string, error) {
+func InspectCBRSubfolders(filePath string) ([]CBZSubfolder, int, error) {
+	pages, err := GlobalCBR.ListPagesQuick(filePath)
+	if err != nil {
+		return nil, 0, err
+	}
+	return GroupImageSubfolders(pages), len(pages), nil
+}
+
+func (m *CBRManager) ReadPage(filePath, internalPrefix string, idx int) ([]byte, string, error) {
+	if isZipMagic(filePath) {
+		pages, err := ListCBZPages(filePath, internalPrefix)
+		if err != nil {
+			return nil, "", err
+		}
+		if idx < 0 || idx >= len(pages) {
+			return nil, "", fmt.Errorf("page index out of bounds: %d/%d", idx, len(pages))
+		}
+		return ReadCBZEntry(filePath, pages[idx])
+	}
 	entry, err := m.EnsureExtracted(filePath)
 	if err != nil {
 		return nil, "", err
 	}
-	if idx < 0 || idx >= len(entry.pages) {
-		return nil, "", fmt.Errorf("page index out of bounds: %d/%d", idx, len(entry.pages))
+	pages := FilterPagesByPrefix(entry.pages, internalPrefix)
+	if idx < 0 || idx >= len(pages) {
+		return nil, "", fmt.Errorf("page index out of bounds: %d/%d", idx, len(pages))
 	}
-	rel := entry.pages[idx]
+	rel := pages[idx]
 	full := filepath.Join(entry.dir, filepath.FromSlash(rel))
 	data, err := os.ReadFile(full)
 	if err != nil {

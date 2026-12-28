@@ -145,7 +145,11 @@ func (m *Manager) process(job Job) {
 	if job.Format == "CBR" {
 		// Populate CBR page_count for free while extracting its cover
 		pages, lerr := archive.GlobalCBR.ListPagesQuick(job.FilePath)
-		if lerr != nil || len(pages) == 0 {
+		if lerr != nil {
+			return
+		}
+		pages = archive.FilterPagesByPrefix(pages, job.InternalPrefix)
+		if len(pages) == 0 {
 			return
 		}
 		if job.ChapterID != "" {

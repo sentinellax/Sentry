@@ -98,6 +98,7 @@ typedef struct RendererState {
     uint32_t          current_page;
     ReadMode          read_mode;
     FitMode           fit_mode;
+    int               rotation_deg;
     float             dimmer_alpha;
     CbzResult         last_error;
 
@@ -530,8 +531,11 @@ static void compute_paged_base_rect(uint32_t img_w, uint32_t img_h, float *out_w
         *out_h = RENDERER_VIRTUAL_H;
         return;
     }
-    float eff_w = (float)img_w / g_r.aspect_x_corr;
-    float eff_h = (float)img_h;
+    int rot90 = (g_r.rotation_deg == 90 || g_r.rotation_deg == 270);
+    float lw = rot90 ? (float)img_h : (float)img_w;
+    float lh = rot90 ? (float)img_w : (float)img_h;
+    float eff_w = lw / g_r.aspect_x_corr;
+    float eff_h = lh;
     float sx    = RENDERER_VIRTUAL_W / eff_w;
     float sy    = RENDERER_VIRTUAL_H / eff_h;
     float scale = (g_r.fit_mode == FIT_MODE_WIDTH) ? sx : ((sx < sy) ? sx : sy);
@@ -749,6 +753,7 @@ void renderer_detach_archive(void) {
     g_r.archive          = NULL;
     g_r.current_page     = 0U;
     g_r.active_ring_slot = -1;
+    g_r.rotation_deg     = 0;
     g_r.last_error       = CBZ_OK;
     renderer_reset_camera();
 }
@@ -920,6 +925,17 @@ void renderer_toggle_fit_mode(void) {
     else clamp_paged_camera();
 }
 
+void renderer_cycle_rotation(void) {
+    g_r.rotation_deg = (g_r.rotation_deg + 90) % 360;
+    g_r.pan_x = g_r.pan_y = 0.0f;
+    if (g_r.wt_cur.valid) clamp_webtoon_camera();
+    else clamp_paged_camera();
+}
+
+int renderer_get_rotation(void) {
+    return g_r.rotation_deg;
+}
+
 void renderer_set_dimmer(float alpha) {
     if (alpha < 0.0f) alpha = 0.0f;
     if (alpha > 0.75f) alpha = 0.75f;
@@ -964,6 +980,36 @@ void renderer_update_camera(float pan_x, float pan_y, float zoom_in, float dt) {
 /* ============================================================================
  * Primitivas 2D Tiny3D com Z Explicito
  * ============================================================================ */
+static void renderer_draw_vram_tex_rot_z(
+    uint32_t rsx_offset,
+    uint32_t tex_w,
+    uint32_t tex_h,
+    uint32_t tex_stride,
+    float    x,
+    float    y,
+    float    w,
+    float    h,
+    float    z,
+    int      rot_deg
+) {
+    if (tex_w == 0U || tex_h == 0U) return;
+    static const float uv[4][4][2] = {
+        { {0.0f, 0.0f}, {1.0f, 0.0f}, {1.0f, 1.0f}, {0.0f, 1.0f} }, /* 0 */
+        { {0.0f, 1.0f}, {0.0f, 0.0f}, {1.0f, 0.0f}, {1.0f, 1.0f} }, /* 90 */
+        { {1.0f, 1.0f}, {0.0f, 1.0f}, {0.0f, 0.0f}, {1.0f, 0.0f} }, /* 180 */
+        { {1.0f, 0.0f}, {1.0f, 1.0f}, {0.0f, 1.0f}, {0.0f, 0.0f} }  /* 270 */
+    };
+    int ri = (rot_deg / 90) & 3;
+    tiny3d_SetTextureWrap(0, rsx_offset, tex_w, tex_h, tex_stride,
+                          TINY3D_TEX_FORMAT_A8R8G8B8, TEXTWRAP_CLAMP, TEXTWRAP_CLAMP, 1);
+    tiny3d_SetPolygon(TINY3D_QUADS);
+        tiny3d_VertexPos(x,     y,     z); tiny3d_VertexColor(0xFFFFFFFF); tiny3d_VertexTexture(uv[ri][0][0], uv[ri][0][1]);
+        tiny3d_VertexPos(x + w, y,     z); tiny3d_VertexColor(0xFFFFFFFF); tiny3d_VertexTexture(uv[ri][1][0], uv[ri][1][1]);
+        tiny3d_VertexPos(x + w, y + h, z); tiny3d_VertexColor(0xFFFFFFFF); tiny3d_VertexTexture(uv[ri][2][0], uv[ri][2][1]);
+        tiny3d_VertexPos(x,     y + h, z); tiny3d_VertexColor(0xFFFFFFFF); tiny3d_VertexTexture(uv[ri][3][0], uv[ri][3][1]);
+    tiny3d_End();
+}
+
 void renderer_draw_vram_tex_z(
     uint32_t rsx_offset,
     uint32_t tex_w,
@@ -975,15 +1021,7 @@ void renderer_draw_vram_tex_z(
     float    h,
     float    z
 ) {
-    if (tex_w == 0U || tex_h == 0U) return;
-    tiny3d_SetTextureWrap(0, rsx_offset, tex_w, tex_h, tex_stride,
-                          TINY3D_TEX_FORMAT_A8R8G8B8, TEXTWRAP_CLAMP, TEXTWRAP_CLAMP, 1);
-    tiny3d_SetPolygon(TINY3D_QUADS);
-        tiny3d_VertexPos(x,     y,     z); tiny3d_VertexColor(0xFFFFFFFF); tiny3d_VertexTexture(0.0f, 0.0f);
-        tiny3d_VertexPos(x + w, y,     z); tiny3d_VertexColor(0xFFFFFFFF); tiny3d_VertexTexture(1.0f, 0.0f);
-        tiny3d_VertexPos(x + w, y + h, z); tiny3d_VertexColor(0xFFFFFFFF); tiny3d_VertexTexture(1.0f, 1.0f);
-        tiny3d_VertexPos(x,     y + h, z); tiny3d_VertexColor(0xFFFFFFFF); tiny3d_VertexTexture(0.0f, 1.0f);
-    tiny3d_End();
+    renderer_draw_vram_tex_rot_z(rsx_offset, tex_w, tex_h, tex_stride, x, y, w, h, z, 0);
 }
 
 void renderer_draw_rect_z(float x, float y, float w, float h, float z, uint32_t color_rgba) {
@@ -1033,8 +1071,18 @@ static void wt_strip_draw_visible(const WebtoonStrip *st, float draw_x, float dr
         float s_top = strip_top_y + ((float)s->y_offset * sy);
         float s_h   = (float)s->height * sy;
         if (s_top + s_h < -2.0f || s_top > RENDERER_VIRTUAL_H + 2.0f) continue;
-        renderer_draw_vram_tex_z(vt->rsx_offset, vt->width, vt->height, vt->stride,
-                                 draw_x, s_top, draw_w, s_h, Z_COVER);
+        if (g_r.rotation_deg == 90 || g_r.rotation_deg == 270) {
+            float rx = (s_top / RENDERER_VIRTUAL_H) * RENDERER_VIRTUAL_W;
+            float rw = (s_h   / RENDERER_VIRTUAL_H) * RENDERER_VIRTUAL_W;
+            float ry = (draw_x / RENDERER_VIRTUAL_W) * RENDERER_VIRTUAL_H;
+            float rh = (draw_w / RENDERER_VIRTUAL_W) * RENDERER_VIRTUAL_H;
+            if (g_r.rotation_deg == 90) rx = RENDERER_VIRTUAL_W - (rx + rw);
+            renderer_draw_vram_tex_rot_z(vt->rsx_offset, vt->width, vt->height, vt->stride,
+                                         rx, ry, rw, rh, Z_COVER, g_r.rotation_deg);
+        } else {
+            renderer_draw_vram_tex_rot_z(vt->rsx_offset, vt->width, vt->height, vt->stride,
+                                         draw_x, s_top, draw_w, s_h, Z_COVER, g_r.rotation_deg);
+        }
     }
 }
 
@@ -1132,8 +1180,8 @@ void renderer_draw_current_page(void) {
         float dw = bw * g_r.zoom, dh = bh * g_r.zoom;
         float dx = ((RENDERER_VIRTUAL_W - dw) * 0.5f) + g_r.pan_x;
         float dy = ((RENDERER_VIRTUAL_H - dh) * 0.5f) + g_r.pan_y;
-        renderer_draw_vram_tex_z(slot->tex.rsx_offset, slot->tex.width, slot->tex.height, slot->tex.stride,
-                                 dx, dy, dw, dh, Z_COVER);
+        renderer_draw_vram_tex_rot_z(slot->tex.rsx_offset, slot->tex.width, slot->tex.height, slot->tex.stride,
+                                     dx, dy, dw, dh, Z_COVER, g_r.rotation_deg);
     }
 
     if (g_r.dimmer_alpha > 0.01f) {
@@ -1162,6 +1210,7 @@ void renderer_get_status(RendererStatus *out_status) {
     out_status->total_pages          = g_r.archive ? cbz_get_page_count(g_r.archive) : 0U;
     out_status->read_mode            = g_r.read_mode;
     out_status->fit_mode             = g_r.fit_mode;
+    out_status->rotation             = g_r.rotation_deg;
     out_status->zoom                 = g_r.zoom;
     out_status->dimmer_alpha         = g_r.dimmer_alpha;
     out_status->webtoon_scroll_y     = g_r.webtoon_scroll_y;

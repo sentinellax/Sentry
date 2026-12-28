@@ -17,26 +17,11 @@ type CBZSubfolder struct {
 	PageCount int
 }
 
-// InspectCBZSubfolders detects if a CBZ contains multiple distinct subfolders of images.
-func InspectCBZSubfolders(filePath string) ([]CBZSubfolder, int, error) {
-	zr, err := zip.OpenReader(filePath)
-	if err != nil {
-		return nil, 0, err
-	}
-	defer zr.Close()
-
+// GroupImageSubfolders groups sorted image entry paths into internal subfolder chapters.
+func GroupImageSubfolders(imagePaths []string) []CBZSubfolder {
 	dirCounts := make(map[string]int)
-	totalImages := 0
-
-	for _, f := range zr.File {
-		if f.FileInfo().IsDir() {
-			continue
-		}
-		name := strings.ReplaceAll(f.Name, "\\", "/")
-		if !natural.IsImageFile(name) {
-			continue
-		}
-		totalImages++
+	for _, rawName := range imagePaths {
+		name := strings.ReplaceAll(rawName, "\\", "/")
 		dir := path.Dir(name)
 		if dir == "." {
 			dir = ""
@@ -45,11 +30,9 @@ func InspectCBZSubfolders(filePath string) ([]CBZSubfolder, int, error) {
 		}
 		dirCounts[dir]++
 	}
-
 	if len(dirCounts) <= 1 {
-		return nil, totalImages, nil
+		return nil
 	}
-
 	var subs []CBZSubfolder
 	for prefix, count := range dirCounts {
 		title := strings.TrimSuffix(prefix, "/")
@@ -70,7 +53,50 @@ func InspectCBZSubfolders(filePath string) ([]CBZSubfolder, int, error) {
 	sort.Slice(subs, func(i, j int) bool {
 		return natural.Less(subs[i].Prefix, subs[j].Prefix)
 	})
-	return subs, totalImages, nil
+	return subs
+}
+
+// FilterPagesByPrefix filters archive entry paths by internalPrefix (if non-empty).
+func FilterPagesByPrefix(pages []string, internalPrefix string) []string {
+	if internalPrefix == "" {
+		return append([]string(nil), pages...)
+	}
+	var out []string
+	for _, rawName := range pages {
+		name := strings.ReplaceAll(rawName, "\\", "/")
+		dir := path.Dir(name)
+		if dir == "." {
+			dir = ""
+		} else {
+			dir = strings.TrimPrefix(dir, "./") + "/"
+		}
+		if dir == internalPrefix {
+			out = append(out, rawName)
+		}
+	}
+	return out
+}
+
+// InspectCBZSubfolders detects if a CBZ contains multiple distinct subfolders of images.
+func InspectCBZSubfolders(filePath string) ([]CBZSubfolder, int, error) {
+	zr, err := zip.OpenReader(filePath)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer zr.Close()
+
+	var imagePaths []string
+	for _, f := range zr.File {
+		if f.FileInfo().IsDir() {
+			continue
+		}
+		name := strings.ReplaceAll(f.Name, "\\", "/")
+		if !natural.IsImageFile(name) {
+			continue
+		}
+		imagePaths = append(imagePaths, name)
+	}
+	return GroupImageSubfolders(imagePaths), len(imagePaths), nil
 }
 
 func ListCBZPages(filePath, internalPrefix string) ([]string, error) {

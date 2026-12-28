@@ -702,7 +702,8 @@ class StatsActivity : AppCompatActivity() {
             RecyclerView.ViewHolder(binding.root) {
 
             fun bind(series: ComicSeries) {
-                binding.txtFavTitle.text = series.title
+                val isHidden = com.cover.reader.data.AppPrefs.isSeriesHidden(itemView.context, series.folderPath)
+                binding.txtFavTitle.text = if (isHidden) "🙈 ${series.title}" else series.title
 
                 // Capa
                 val cover = series.coverPath

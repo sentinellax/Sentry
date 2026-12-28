@@ -78,7 +78,7 @@ func ListPages(format, filePath, internalPrefix string) ([]string, error) {
 		if err != nil {
 			return nil, err
 		}
-		return append([]string(nil), entry.pages...), nil
+		return FilterPagesByPrefix(entry.pages, internalPrefix), nil
 	case "IMG":
 		return ListImgFolderPages(filePath)
 	default:
@@ -98,7 +98,7 @@ func ReadPage(format, filePath, internalPrefix string, pageIdx int) ([]byte, str
 		}
 		return ReadCBZEntry(filePath, pages[pageIdx])
 	case "CBR":
-		return GlobalCBR.ReadPage(filePath, pageIdx)
+		return GlobalCBR.ReadPage(filePath, internalPrefix, pageIdx)
 	case "IMG":
 		pages, err := ListImgFolderPages(filePath)
 		if err != nil {
@@ -129,7 +129,11 @@ func ReadCoverBytes(format, filePath, internalPrefix string) ([]byte, error) {
 		return data, err
 	case "CBR":
 		pages, err := GlobalCBR.ListPagesQuick(filePath)
-		if err != nil || len(pages) == 0 {
+		if err != nil {
+			return nil, fmt.Errorf("no cover page in cbr")
+		}
+		pages = FilterPagesByPrefix(pages, internalPrefix)
+		if len(pages) == 0 {
 			return nil, fmt.Errorf("no cover page in cbr")
 		}
 		data, _, err := GlobalCBR.ReadSingleImage(filePath, pages[0])

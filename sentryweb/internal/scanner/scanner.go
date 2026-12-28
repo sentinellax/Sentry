@@ -165,9 +165,10 @@ func (s *Scanner) run(ctx context.Context) {
 	cbzSubfolders := s.db.GetSettingBool("cbz_subfolders")
 	individualCovers := s.db.GetSettingBool("individual_covers")
 	lastSubfoldersMode := s.db.GetSetting("last_cbz_subfolders")
-	cbzSubfoldersChanged := lastSubfoldersMode != "" && (lastSubfoldersMode == "true") != cbzSubfolders
+	cbzSubfoldersChanged := (lastSubfoldersMode != "" && (lastSubfoldersMode == "true") != cbzSubfolders) || (cbzSubfolders && s.db.GetSetting("cbr_subfolders_migrated") != "true")
 	if cbzSubfolders {
 		_ = s.db.SetSetting("last_cbz_subfolders", "true")
+		_ = s.db.SetSetting("cbr_subfolders_migrated", "true")
 	} else {
 		_ = s.db.SetSetting("last_cbz_subfolders", "false")
 	}
@@ -556,7 +557,7 @@ func (s *Scanner) inspectBookFile(filePath, fmtName string, info os.FileInfo, cb
 
 	// Incremental fast-path: if file size & mtime haven't changed, reuse cached DB chapters immediately (0 disk reads!)
 	if prevList, ok := existingByPath[filePath]; ok && len(prevList) > 0 {
-		if !(fmtName == "CBZ" && cbzSubfoldersChanged) && prevList[0].FileSize == size && prevList[0].FileMtime == mtime {
+		if !((fmtName == "CBZ" || fmtName == "CBR") && cbzSubfoldersChanged) && prevList[0].FileSize == size && prevList[0].FileMtime == mtime {
 			var reused []discoveredChapter
 			for _, p := range prevList {
 				reused = append(reused, discoveredChapter{
@@ -607,7 +608,36 @@ func (s *Scanner) inspectBookFile(filePath, fmtName string, info os.FileInfo, cb
 		}}
 
 	case "CBR":
-		// Fast catalog without spawning unrar per file; page_count is filled automatically by cover worker or on first open!
+		if cbzSubfolders {
+			if subs, total, err := archive.InspectCBRSubfolders(filePath); err == nil {
+				if len(subs) > 1 {
+					var out []discoveredChapter
+					for _, sub := range subs {
+						out = append(out, discoveredChapter{
+							Title:          sub.Title,
+							FilePath:       filePath,
+							InternalPrefix: sub.Prefix,
+							Format:         "CBR",
+							FileSize:       size,
+							FileMtime:      mtime,
+							PageCount:      sub.PageCount,
+						})
+					}
+					return out
+				}
+				if total > 0 {
+					return []discoveredChapter{{
+						Title:     baseTitle,
+						FilePath:  filePath,
+						Format:    "CBR",
+						FileSize:  size,
+						FileMtime: mtime,
+						PageCount: total,
+					}}
+				}
+			}
+		}
+		// Fast catalog fallback when tool is unavailable; page_count is filled automatically by cover worker or on first open!
 		return []discoveredChapter{{
 			Title:     baseTitle,
 			FilePath:  filePath,

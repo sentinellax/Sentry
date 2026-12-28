@@ -53,6 +53,7 @@ typedef struct SentryChapter {
     uint32_t     total_pages;
     int          is_finished;
     uint64_t     last_read_ts;      /* Unix timestamp em segundos */
+    int          cover_failed;      /* Evita retentar miniatura corrompida todo frame */
 } SentryChapter;
 
 typedef struct SentrySeries {
@@ -121,6 +122,7 @@ typedef struct SentrySettings {
     char     music_dir[SENTRY_PATH_MAX]; /* Pasta customizada de MP3 (opcional) */
     int      ntfs_enabled;       /* 0=OFF por padrao, 1=monta USB NTFS/exFAT */
     int      show_hidden_enabled;/* 0=OFF por padrao, 1=exibe obras marcadas como ocultas */
+    int      chapter_individual_covers; /* 1=ON por padrao, capa real por capitulo no indice */
     ReadMode default_read_mode;
     SortMode pill_sort[PILL_COUNT];
     char     scan_dirs[SENTRY_MAX_SCAN_DIRS][SENTRY_PATH_MAX];
@@ -221,6 +223,7 @@ void sentry_update_popup(SentryStore *st, float dt);
 
 /* Cache de Capas na VRAM (LRU) + Cache Persistente em Disco (USRDIR/cache/) */
 CoverTexHandle sentry_cover_get_or_queue(SentryStore *st, int series_idx);
+CoverTexHandle sentry_cover_get_or_queue_path(const char *path, int *failed_flag);
 void           sentry_cover_process_one_pending(SentryStore *st);
 void           sentry_cover_clear_cache(void);
 int            sentry_cover_clear_disk_cache(SentryStore *st);

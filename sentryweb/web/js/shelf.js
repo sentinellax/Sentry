@@ -229,7 +229,7 @@ export async function renderShelf(root, state) {
                   <article class="continue-card" data-chapter="${esc(c.chapter_id)}">
                     <div class="continue-cover">${coverHTML(c.cover_hash, c.series_title, c.format)}</div>
                     <div class="continue-info">
-                      <div class="continue-title" title="${esc(c.series_title)}"><span class="marquee-text">${esc(c.series_title)}</span></div>
+                      <div class="continue-title" title="${esc(c.series_title)}"><span class="marquee-text">${c.is_hidden ? '🙈 ' : ''}${esc(c.series_title)}</span></div>
                       <div class="continue-chapter">${esc(c.chapter_title)}</div>
                       <div class="continue-progress-line">${esc(pageLine)}</div>
                       <div class="continue-bottom-row">
@@ -272,7 +272,7 @@ export async function renderShelf(root, state) {
                 <span class="caps-badge">${s.total_chapters} ${esc(s.total_chapters === 1 ? t('cap_singular') : t('cap_plural'))}</span>
               </div>
               <div class="series-meta">
-                <div class="series-title" title="${esc(s.title)}"><span class="marquee-text">${esc(s.title)}</span></div>
+                <div class="series-title" title="${esc(s.title)}"><span class="marquee-text">${s.is_hidden ? '🙈 ' : ''}${esc(s.title)}</span></div>
                 ${seriesSubtitleHTML(s)}
               </div>
             </article>

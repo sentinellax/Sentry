@@ -228,7 +228,7 @@ export async function renderStats(root, state, queryParams) {
           <div style="flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:6px">
             <div>
               <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">
-                <div style="font-size:14px;font-weight:800;cursor:pointer" data-open-series="${esc(f.id)}">${esc(f.title)}</div>
+                <div style="font-size:14px;font-weight:800;cursor:pointer" data-open-series="${esc(f.id)}">${f.is_hidden ? '🙈 ' : ''}${esc(f.title)}</div>
                 <button style="display:flex;align-items:center" data-unfav="${esc(f.id)}" title="${esc(t('remove_fav'))}">${ICONS.starFilled(18)}</button>
               </div>
               <div style="font-size:11.5px;color:var(--text-secondary);margin-top:2px">

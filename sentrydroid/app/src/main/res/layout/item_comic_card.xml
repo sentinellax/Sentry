@@ -48,6 +48,22 @@
                 android:textStyle="bold"
                 tools:text="CBZ" />
 
+            <!-- Badge de Obra Oculta (abaixo do formato quando Exibir Obras Ocultas está ativo) -->
+            <TextView
+                android:id="@+id/txtBadgeHidden"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top|start"
+                android:layout_marginStart="8dp"
+                android:layout_marginTop="28dp"
+                android:background="@drawable/bg_badge"
+                android:paddingHorizontal="6dp"
+                android:paddingVertical="1dp"
+                android:text="🙈"
+                android:textSize="11sp"
+                android:visibility="gone"
+                tools:visibility="visible" />
+
             <!-- Botão de Favorito no Canto Superior Direito -->
             <FrameLayout
                 android:id="@+id/btnFavorite"

@@ -31,7 +31,7 @@
 
 #define ICON_CELL        48U
 #define ICON_COLS        6U
-#define ICON_ROWS        3U
+#define ICON_ROWS        4U
 #define ICON_ATLAS_TW    512U   /* Potencia de 2 estrita para RSX real (NV47) */
 #define ICON_ATLAS_TH    256U   /* Potencia de 2 estrita para RSX real (NV47) */
 
@@ -355,6 +355,25 @@ static float eval_icon_sdf(UiIconId id, float x, float y) {
             float c1 = sd_circle(x, y, -0.05f, 0.0f, 0.66f);
             float c2 = sd_circle(x, y,  0.32f, -0.22f, 0.56f);
             return fmaxf(c1, -c2);
+        }
+        case UI_ICON_MONKEY: {
+            /* Cabeca + orelhas laterais do macaquinho */
+            float head = sd_circle(x, y, 0.0f, 0.04f, 0.56f);
+            float ear_l = sd_circle(x, y, -0.58f, -0.04f, 0.25f);
+            float ear_r = sd_circle(x, y,  0.58f, -0.04f, 0.25f);
+            float ears = fminf(ear_l, ear_r);
+            float ear_hole = fminf(sd_circle(x, y, -0.58f, -0.04f, 0.11f),
+                                   sd_circle(x, y,  0.58f, -0.04f, 0.11f));
+            float sil = fminf(head, fmaxf(ears, -ear_hole));
+            /* Patinhas cobrindo os olhos (recorte fino ao redor para destacar as maos!) */
+            float paw_l = sd_round_box(x + 0.24f, y + 0.08f, 0.18f, 0.22f, 0.12f);
+            float paw_r = sd_round_box(x - 0.24f, y + 0.08f, 0.18f, 0.22f, 0.12f);
+            float paws = fminf(paw_l, paw_r);
+            float gap = paws - 0.07f;
+            /* Recorte do sorriso no focinho */
+            float mouth = sd_round_box(x, y - 0.34f, 0.14f, 0.04f, 0.03f);
+            float base = fmaxf(sil, -fminf(gap, mouth));
+            return fminf(base, paws);
         }
         default:
             return sd_circle(x, y, 0.0f, 0.0f, 0.5f);

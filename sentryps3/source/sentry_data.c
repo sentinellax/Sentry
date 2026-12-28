@@ -145,7 +145,8 @@ typedef struct CoverCacheSlot {
 static uint8_t       *g_cover_vram_pool    = NULL;
 static CoverCacheSlot g_cover_cache[SENTRY_COVER_CACHE_SLOTS];
 static uint32_t       g_cover_frame_tick   = 1U;
-static int            g_pending_series_idx = -1;
+static char           g_pending_cover_path[SENTRY_PATH_MAX] = { 0 };
+static int           *g_pending_cover_failed = NULL;
 
 static int ensure_cover_vram_pool(void) {
     if (g_cover_vram_pool) return 0;
@@ -170,20 +171,19 @@ void sentry_cover_clear_cache(void) {
         g_cover_cache[i].stride     = 0U;
         g_cover_cache[i].last_frame = 0U;
     }
-    g_pending_series_idx = -1;
+    g_pending_cover_path[0] = '\0';
+    g_pending_cover_failed  = NULL;
 }
 
-CoverTexHandle sentry_cover_get_or_queue(SentryStore *st, int series_idx) {
+CoverTexHandle sentry_cover_get_or_queue_path(const char *path, int *failed_flag) {
     CoverTexHandle h;
     memset(&h, 0, sizeof(h));
-    if (!st || series_idx < 0 || series_idx >= st->series_count) return h;
-
-    SentrySeries *s = &st->series[series_idx];
-    if (s->cover_path[0] == '\0' || s->cover_failed) return h;
+    if (!path || path[0] == '\0') return h;
+    if (failed_flag && *failed_flag) return h;
 
     g_cover_frame_tick++;
     for (int i = 0; i < SENTRY_COVER_CACHE_SLOTS; ++i) {
-        if (g_cover_cache[i].used && strcmp(g_cover_cache[i].path, s->cover_path) == 0) {
+        if (g_cover_cache[i].used && strcmp(g_cover_cache[i].path, path) == 0) {
             g_cover_cache[i].last_frame = g_cover_frame_tick;
             h.valid      = 1;
             h.rsx_offset = g_cover_cache[i].rsx_offset;
@@ -194,10 +194,19 @@ CoverTexHandle sentry_cover_get_or_queue(SentryStore *st, int series_idx) {
         }
     }
 
-    if (g_pending_series_idx < 0) {
-        g_pending_series_idx = series_idx;
+    if (g_pending_cover_path[0] == '\0') {
+        snprintf(g_pending_cover_path, sizeof(g_pending_cover_path), "%s", path);
+        g_pending_cover_failed = failed_flag;
     }
     return h;
+}
+
+CoverTexHandle sentry_cover_get_or_queue(SentryStore *st, int series_idx) {
+    CoverTexHandle h;
+    memset(&h, 0, sizeof(h));
+    if (!st || series_idx < 0 || series_idx >= st->series_count) return h;
+    SentrySeries *s = &st->series[series_idx];
+    return sentry_cover_get_or_queue_path(s->cover_path, &s->cover_failed);
 }
 
 typedef struct SntcHeader {
@@ -340,28 +349,29 @@ int sentry_cover_clear_disk_cache(SentryStore *st) {
 }
 
 void sentry_cover_process_one_pending(SentryStore *st) {
+    (void)st;
     static int cover_cooldown = 0;
     if (cover_cooldown > 0) {
         cover_cooldown--;
         return;
     }
-    if (!st || g_pending_series_idx < 0 || g_pending_series_idx >= st->series_count) {
-        g_pending_series_idx = -1;
-        return;
-    }
+    if (g_pending_cover_path[0] == '\0') return;
 
-    int idx = g_pending_series_idx;
-    g_pending_series_idx = -1;
-    SentrySeries *s = &st->series[idx];
-    if (s->cover_path[0] == '\0' || s->cover_failed) return;
+    char cpath[SENTRY_PATH_MAX];
+    snprintf(cpath, sizeof(cpath), "%s", g_pending_cover_path);
+    int *failed_flag = g_pending_cover_failed;
+    g_pending_cover_path[0] = '\0';
+    g_pending_cover_failed  = NULL;
+
+    if (failed_flag && *failed_flag) return;
 
     if (ensure_cover_vram_pool() != 0) {
-        s->cover_failed = 1;
+        if (failed_flag) *failed_flag = 1;
         return;
     }
 
     for (int i = 0; i < SENTRY_COVER_CACHE_SLOTS; ++i) {
-        if (g_cover_cache[i].used && strcmp(g_cover_cache[i].path, s->cover_path) == 0) {
+        if (g_cover_cache[i].used && strcmp(g_cover_cache[i].path, cpath) == 0) {
             return;
         }
     }
@@ -386,10 +396,10 @@ void sentry_cover_process_one_pending(SentryStore *st) {
 
     /* 1. Tenta HIT instantaneo do Cache Persistente em Disco (USRDIR/cache/<hash>.sntc -> ~1 ms!) */
     uint32_t cw = 0U, ch = 0U, cs = 0U;
-    if (cover_disk_cache_load(s->cover_path, g_cover_cache[slot].vram_ptr, COVER_SLOT_VRAM_BYTES,
+    if (cover_disk_cache_load(cpath, g_cover_cache[slot].vram_ptr, COVER_SLOT_VRAM_BYTES,
                               &cw, &ch, &cs) == 0) {
         g_cover_cache[slot].used       = 1;
-        snprintf(g_cover_cache[slot].path, sizeof(g_cover_cache[slot].path), "%s", s->cover_path);
+        snprintf(g_cover_cache[slot].path, sizeof(g_cover_cache[slot].path), "%s", cpath);
         g_cover_cache[slot].width      = cw;
         g_cover_cache[slot].height     = ch;
         g_cover_cache[slot].stride     = cs;
@@ -402,23 +412,23 @@ void sentry_cover_process_one_pending(SentryStore *st) {
     cover_cooldown = 2;
     CbzImageSlice thumb;
     memset(&thumb, 0, sizeof(thumb));
-    if (cbz_load_thumbnail(s->cover_path, COVER_THUMB_MAX_W, COVER_THUMB_MAX_H, &thumb) != CBZ_OK) {
-        s->cover_failed = 1;
+    if (cbz_load_thumbnail(cpath, COVER_THUMB_MAX_W, COVER_THUMB_MAX_H, &thumb) != CBZ_OK) {
+        if (failed_flag) *failed_flag = 1;
         return;
     }
 
     if (thumb.data_size > COVER_SLOT_VRAM_BYTES) {
         cbz_free_slice_pixels(&thumb);
-        s->cover_failed = 1;
+        if (failed_flag) *failed_flag = 1;
         return;
     }
 
     memcpy(g_cover_cache[slot].vram_ptr, thumb.pixels, thumb.data_size);
-    cover_disk_cache_save(s->cover_path, &thumb);
+    cover_disk_cache_save(cpath, &thumb);
     cbz_free_slice_pixels(&thumb);
 
     g_cover_cache[slot].used       = 1;
-    snprintf(g_cover_cache[slot].path, sizeof(g_cover_cache[slot].path), "%s", s->cover_path);
+    snprintf(g_cover_cache[slot].path, sizeof(g_cover_cache[slot].path), "%s", cpath);
     g_cover_cache[slot].width      = thumb.width;
     g_cover_cache[slot].height     = thumb.height;
     g_cover_cache[slot].stride     = thumb.stride;
@@ -474,6 +484,10 @@ uint32_t sentry_format_color(SentryFormat fmt) {
     }
 }
 
+static SentryFormat archive_format_from_name(const char *name) {
+    return cbz_is_epub_filename(name) ? FMT_EPUB : FMT_CBZ;
+}
+
 const char *sentry_status_name(ReadingStatus st) {
     switch (st) {
         case STATUS_PLAN:    return tr(STR_STATUS_PLAN);
@@ -518,6 +532,7 @@ void sentry_store_init(SentryStore *st) {
     st->settings.music_volume      = 60;
     st->settings.ntfs_enabled      = 0;
     st->settings.show_hidden_enabled = 0;
+    st->settings.chapter_individual_covers = 1;
     sentry_i18n_set_lang(LANG_PT);
     st->settings.default_read_mode = READ_MODE_LTR;
     st->settings.sentryweb_enabled = 1;
@@ -720,7 +735,7 @@ static void scan_series_folder(SentryStore *st, const char *folder_path, const c
         } else if (cbz_is_archive_filename(dent.d_name)) {
             strip_extension(dent.d_name, chaps[ccount].title, sizeof(chaps[ccount].title));
             snprintf(chaps[ccount].path, sizeof(chaps[ccount].path), "%s", full);
-            chaps[ccount].format = FMT_CBZ;
+            chaps[ccount].format = archive_format_from_name(dent.d_name);
             ++ccount;
         }
     }
@@ -787,15 +802,37 @@ static void scan_root_dir(SentryStore *st, const char *root_path) {
             snprintf(s->id, sizeof(s->id), "%s", full);
             strip_extension(dent.d_name, s->title, sizeof(s->title));
             snprintf(s->cover_path, sizeof(s->cover_path), "%s", full);
-            s->format   = FMT_CBZ;
+            s->format   = archive_format_from_name(dent.d_name);
             s->status   = STATUS_PLAN;
-            s->chapters = (SentryChapter *)calloc(1U, sizeof(SentryChapter));
-            if (s->chapters) {
-                s->chapter_count = 1;
-                snprintf(s->chapters[0].title, sizeof(s->chapters[0].title), "%s", s->title);
-                snprintf(s->chapters[0].path, sizeof(s->chapters[0].path), "%s", full);
-                s->chapters[0].format = FMT_CBZ;
+            char (*sub_prefs)[160] = (char (*)[160])calloc(64U, 160U);
+            int sub_cnt = sub_prefs ? cbz_scan_internal_chapters(full, sub_prefs, 64) : 0;
+            if (sub_cnt >= 2) {
+                s->chapters = (SentryChapter *)calloc((size_t)sub_cnt, sizeof(SentryChapter));
+                if (s->chapters) {
+                    s->chapter_count = sub_cnt;
+                    for (int k = 0; k < sub_cnt; ++k) {
+                        char clean_sub[160];
+                        snprintf(clean_sub, sizeof(clean_sub), "%s", sub_prefs[k]);
+                        size_t sl = strlen(clean_sub);
+                        while (sl > 0U && clean_sub[sl - 1U] == '/') clean_sub[--sl] = '\0';
+                        const char *last_sl = strrchr(clean_sub, '/');
+                        snprintf(s->chapters[k].title, sizeof(s->chapters[k].title), "%.155s",
+                                 last_sl ? (last_sl + 1) : clean_sub);
+                        snprintf(s->chapters[k].path, sizeof(s->chapters[k].path), "%.340s#%.155s",
+                                 full, sub_prefs[k]);
+                        s->chapters[k].format = s->format;
+                    }
+                }
+            } else {
+                s->chapters = (SentryChapter *)calloc(1U, sizeof(SentryChapter));
+                if (s->chapters) {
+                    s->chapter_count = 1;
+                    snprintf(s->chapters[0].title, sizeof(s->chapters[0].title), "%s", s->title);
+                    snprintf(s->chapters[0].path, sizeof(s->chapters[0].path), "%s", full);
+                    s->chapters[0].format = s->format;
+                }
             }
+            free(sub_prefs);
         }
     }
     sysLv2FsCloseDir(dfd);
@@ -884,6 +921,7 @@ void sentry_store_load_json(SentryStore *st) {
         }
         if (json_object_object_get_ex(jset, "ntfs_en",   &v)) st->settings.ntfs_enabled  = json_object_get_int(v);
         if (json_object_object_get_ex(jset, "show_hidden", &v)) st->settings.show_hidden_enabled = json_object_get_int(v);
+        if (json_object_object_get_ex(jset, "chap_covers", &v)) st->settings.chapter_individual_covers = json_object_get_int(v);
         if (json_object_object_get_ex(jset, "read_mode", &v)) st->settings.default_read_mode = (ReadMode)json_object_get_int(v);
         if (json_object_object_get_ex(jset, "sw_en", &v))     st->settings.sentryweb_enabled = json_object_get_int(v);
         if (json_object_object_get_ex(jset, "sw_port", &v))   st->settings.sentryweb_port    = (uint16_t)json_object_get_int(v);
@@ -982,6 +1020,7 @@ void sentry_store_save_json(const SentryStore *st) {
     json_object_object_add(jset, "music_dir", json_object_new_string(st->settings.music_dir));
     json_object_object_add(jset, "ntfs_en",     json_object_new_int(st->settings.ntfs_enabled));
     json_object_object_add(jset, "show_hidden", json_object_new_int(st->settings.show_hidden_enabled));
+    json_object_object_add(jset, "chap_covers", json_object_new_int(st->settings.chapter_individual_covers));
     json_object_object_add(jset, "read_mode", json_object_new_int((int)st->settings.default_read_mode));
     json_object_object_add(jset, "sw_en",     json_object_new_int(st->settings.sentryweb_enabled));
     json_object_object_add(jset, "sw_port",   json_object_new_int((int)st->settings.sentryweb_port));
@@ -1522,7 +1561,7 @@ static void scan_smb_series_folder(SentryStore *st, const char *rel_dir, const c
         if (!ents[i].is_dir && cbz_is_archive_filename(ents[i].name)) {
             strip_extension(ents[i].name, chaps[ccount].title, sizeof(chaps[ccount].title));
             snprintf(chaps[ccount].path, sizeof(chaps[ccount].path), "smb://%.280s/%.180s", rel_dir, ents[i].name);
-            chaps[ccount].format = FMT_CBZ;
+            chaps[ccount].format = archive_format_from_name(ents[i].name);
             ccount++;
         }
     }
@@ -1541,7 +1580,7 @@ static void scan_smb_series_folder(SentryStore *st, const char *rel_dir, const c
     snprintf(s->id, sizeof(s->id), "%s", full_id);
     snprintf(s->title, sizeof(s->title), "%.155s", folder_name);
     snprintf(s->cover_path, sizeof(s->cover_path), "%s", chaps[0].path);
-    s->format        = FMT_CBZ;
+    s->format        = chaps[0].format;
     s->status        = STATUS_PLAN;
     s->chapters      = chaps;
     s->chapter_count = ccount;
@@ -1578,14 +1617,14 @@ int sentry_store_sync_smb(SentryStore *st) {
             snprintf(s->id, sizeof(s->id), "%s", full_id);
             strip_extension(ents[i].name, s->title, sizeof(s->title));
             snprintf(s->cover_path, sizeof(s->cover_path), "%s", full_id);
-            s->format   = FMT_CBZ;
+            s->format   = archive_format_from_name(ents[i].name);
             s->status   = STATUS_PLAN;
             s->chapters = (SentryChapter *)calloc(1U, sizeof(SentryChapter));
             if (s->chapters) {
                 s->chapter_count = 1;
                 snprintf(s->chapters[0].title, sizeof(s->chapters[0].title), "%s", s->title);
                 snprintf(s->chapters[0].path, sizeof(s->chapters[0].path), "%s", full_id);
-                s->chapters[0].format = FMT_CBZ;
+                s->chapters[0].format = s->format;
             }
         }
     }
@@ -1641,7 +1680,7 @@ static void scan_extfs_series_folder(SentryStore *st, const char *dir_path, cons
         if (!ents[i].is_dir && cbz_is_archive_filename(ents[i].name)) {
             strip_extension(ents[i].name, chaps[ccount].title, sizeof(chaps[ccount].title));
             snprintf(chaps[ccount].path, sizeof(chaps[ccount].path), "%.300s/%.180s", dir_path, ents[i].name);
-            chaps[ccount].format = FMT_CBZ;
+            chaps[ccount].format = archive_format_from_name(ents[i].name);
             ccount++;
         }
     }
@@ -1657,7 +1696,7 @@ static void scan_extfs_series_folder(SentryStore *st, const char *dir_path, cons
     snprintf(s->id, sizeof(s->id), "%s", dir_path);
     snprintf(s->title, sizeof(s->title), "%.155s", folder_name);
     snprintf(s->cover_path, sizeof(s->cover_path), "%s", chaps[0].path);
-    s->format        = FMT_CBZ;
+    s->format        = chaps[0].format;
     s->status        = STATUS_PLAN;
     s->chapters      = chaps;
     s->chapter_count = ccount;
@@ -1682,14 +1721,14 @@ static void scan_extfs_root_dir(SentryStore *st, const char *root_dir) {
             snprintf(s->id, sizeof(s->id), "%s", full);
             strip_extension(ents[i].name, s->title, sizeof(s->title));
             snprintf(s->cover_path, sizeof(s->cover_path), "%s", full);
-            s->format   = FMT_CBZ;
+            s->format   = archive_format_from_name(ents[i].name);
             s->status   = STATUS_PLAN;
             s->chapters = (SentryChapter *)calloc(1U, sizeof(SentryChapter));
             if (s->chapters) {
                 s->chapter_count = 1;
                 snprintf(s->chapters[0].title, sizeof(s->chapters[0].title), "%s", s->title);
                 snprintf(s->chapters[0].path, sizeof(s->chapters[0].path), "%s", full);
-                s->chapters[0].format = FMT_CBZ;
+                s->chapters[0].format = s->format;
             }
         }
     }

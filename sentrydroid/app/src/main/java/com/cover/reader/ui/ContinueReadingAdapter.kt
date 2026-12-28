@@ -46,7 +46,14 @@ class ContinueReadingAdapter(
             val context = binding.root.context
 
             // Title & Format Badge
-            binding.txtRecentTitle.text = book.title
+            val hiddenIds = com.cover.reader.data.AppPrefs.getHiddenSeriesIds(context)
+            val isHidden = if (book.isRemote) {
+                book.remoteSeriesId?.let { hiddenIds.contains("sentryweb://$it") } == true
+            } else {
+                val parent = File(book.filePath).parentFile?.absolutePath
+                hiddenIds.contains(book.filePath) || (parent != null && hiddenIds.contains(parent))
+            }
+            binding.txtRecentTitle.text = if (isHidden) "🙈 ${book.title}" else book.title
             binding.txtRecentTitle.isSelected = true
             binding.txtRecentBadge.text = book.format.displayName
 

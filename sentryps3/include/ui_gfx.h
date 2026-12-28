@@ -27,7 +27,8 @@ typedef enum UiIconId {
     UI_ICON_CROWN   = 15,   /* Coroa (Centuriao / Lenda) */
     UI_ICON_EYE     = 16,   /* Auto-crop / Visualizacao */
     UI_ICON_MOON    = 17,   /* Coruja / Noturno */
-    UI_ICON_COUNT   = 18
+    UI_ICON_MONKEY  = 18,   /* Macaquinho (Obra Oculta) */
+    UI_ICON_COUNT   = 19
 } UiIconId;
 
 /* Botao PlayStation estilizado para legendas de rodape */
