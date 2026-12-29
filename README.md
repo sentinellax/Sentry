@@ -155,7 +155,7 @@ Leitor homebrew nativo de alta performance para **PlayStation 3 (CFW e HEN)** es
   * Pool fixo de **96 MB de VRAM** (com fallback seguro para 48 MB): **6 slots × 16 MB** no modo paginado (`Ocidental`, `Mangá`, `Dupla 16:9`) ou **12 slots × 8 MB** no **Webtoon Streaming** contínuo.
   * Prefetch multi-thread na PPU (`+1`, `+2`, `-1`) e fila segura de liberação de VRAM (`rsxFree` adiado).
 * **Formato Nativo `.sent` / `.sentr` (DXT1 + Conversor PC):**
-  * Formato próprio para leitura instantânea no PS3 (`sent_loader.c/.h` + conversor [`tools/convert_to_sent.py`](./sentryps3/tools/convert_to_sent.py)): TOC `O(1)`, imagens pré-fatiadas múltiplas de 4 px e payloads **DXT1/BC1** alinhados a 128 bytes prontos para a VRAM do RSX.
+  * Formato próprio para leitura instantânea no PS3 (`sent_loader.c/.h` + conversor nativo Go [`tools/sent_converter_go/`](./sentryps3/tools/sent_converter_go) / `SENTRY_Conversor.exe` e script Python [`tools/convert_to_sent.py`](./sentryps3/tools/convert_to_sent.py)): TOC `O(1)`, imagens pré-fatiadas múltiplas de 4 px e payloads **DXT1/BC1** alinhados a 128 bytes prontos para a VRAM do RSX.
 * **Decodificação & Cache (`cbz_loader.c` / `cbz_spu.c` / `sentry_data.c`):**
   * Leitura direta do Central Directory do `.cbz`/`.zip` via `miniz` (zero extração em disco), suporte a **`.epub`**, **JPEG**, **PNG** e **WebP nativo** (`libwebp`), além de auto-crop de margens.
   * Cache LRU de **64 capas na VRAM** (10 MB) + cache persistente em disco `.sntc` (`USRDIR/cache/`).

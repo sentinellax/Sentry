@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guia Completo — SENTRYps3 v1.7.5</title>
+<style>
+  :root {
+    --bg: #05080f;
+    --surface: #0b0f19;
+    --card: #101522;
+    --elevated: #162033;
+    --border: #1e293b;
+    --cyan: #00e5ff;
+    --purple: #a855f7;
+    --green: #10b981;
+    --amber: #f59e0b;
+    --orange: #f97316;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: radial-gradient(circle at 10% 0%, rgba(0,229,255,0.08), transparent 40%),
+                radial-gradient(circle at 90% 90%, rgba(168,85,247,0.08), transparent 40%),
+                var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    line-height: 1.6;
+  }
+  .layout { display: grid; grid-template-columns: 270px 1fr; min-height: 100vh; }
+  aside {
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    background: var(--surface); border-right: 1px solid var(--border);
+    padding: 22px 16px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+  .brand-badge {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: rgba(0,229,255,0.12); border: 1px solid var(--cyan);
+    display: grid; place-items: center; color: var(--cyan); font-weight: 800;
+  }
+  .brand h1 { margin: 0; font-size: 18px; letter-spacing: 0.3px; }
+  .brand h1 span { color: var(--purple); font-size: 14px; }
+  .brand small { color: var(--muted); display: block; font-size: 11px; }
+  nav a {
+    display: block; padding: 9px 12px; margin-bottom: 4px;
+    border-radius: 8px; color: var(--muted); text-decoration: none;
+    font-size: 13.5px; border: 1px solid transparent; transition: 0.15s;
+  }
+  nav a:hover { color: var(--text); background: var(--card); border-color: var(--border); }
+  nav a.active { color: var(--cyan); background: rgba(0,229,255,0.1); border-color: rgba(0,229,255,0.35); }
+  main { padding: 34px 44px; max-width: 1040px; }
+  .hero {
+    background: linear-gradient(135deg, rgba(0,229,255,0.12), rgba(168,85,247,0.10));
+    border: 1px solid rgba(0,229,255,0.35); border-radius: 18px;
+    padding: 26px 28px; margin-bottom: 28px;
+  }
+  .hero h2 { margin: 0 0 8px; font-size: 26px; color: var(--cyan); }
+  .hero p { margin: 0; color: var(--text); opacity: 0.92; }
+  .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .pill {
+    font-size: 12px; font-weight: 600; padding: 4px 11px; border-radius: 999px;
+    background: var(--elevated); border: 1px solid var(--border); color: var(--text);
+  }
+  .pill.cyan { color: var(--cyan); border-color: rgba(0,229,255,0.4); }
+  .pill.green { color: var(--green); border-color: rgba(16,185,129,0.4); }
+  .pill.purple { color: var(--purple); border-color: rgba(168,85,247,0.4); }
+  .pill.orange { color: var(--orange); border-color: rgba(249,115,22,0.4); }
+
+  section {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; padding: 24px 26px; margin-bottom: 22px;
+  }
+  section h3 {
+    margin: 0 0 14px; font-size: 19px; color: var(--cyan);
+    display: flex; align-items: center; gap: 10px;
+  }
+  h4 { margin: 16px 0 8px; font-size: 15px; color: var(--text); }
+  p, li { color: #cbd5e1; font-size: 14.5px; }
+  ul, ol { padding-left: 20px; margin: 8px 0; }
+  li { margin-bottom: 6px; }
+  code {
+    background: var(--elevated); color: var(--cyan);
+    padding: 2px 6px; border-radius: 5px; font-family: Consolas, monospace; font-size: 13px;
+  }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 12px; }
+  .box {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .box strong { color: var(--text); display: block; margin-bottom: 4px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  th { color: var(--cyan); font-weight: 600; background: var(--surface); }
+  .btn-ps {
+    display: inline-block; min-width: 28px; text-align: center;
+    padding: 2px 8px; border-radius: 6px; font-weight: 700; font-size: 12px;
+    background: var(--elevated); border: 1px solid rgba(0,229,255,0.45); color: var(--cyan);
+  }
+  .tip {
+    margin-top: 12px; padding: 12px 14px; border-radius: 10px;
+    background: rgba(0,229,255,0.08); border-left: 3px solid var(--cyan);
+    font-size: 13.5px; color: #e2e8f0;
+  }
+  .warn {
+    margin-top: 12px; padding: 12px 14px; border-radius: 10px;
+    background: rgba(245,158,11,0.09); border-left: 3px solid var(--amber);
+    font-size: 13.5px; color: #fde68a;
+  }
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+    aside { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+    main { padding: 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <div class="brand">
+      <div class="brand-badge">S</div>
+      <div>
+        <h1>SENTRY<span>ps3</span></h1>
+        <small>Manual do Leitor · v1.7.5</small>
+      </div>
+    </div>
+    <nav>
+      <a href="#inicio" class="active">1. O que é o SENTRYps3</a>
+      <a href="#instalacao">2. Instalação no PS3</a>
+      <a href="#pastas">3. Onde colocar seus Mangás</a>
+      <a href="#formatos">4. Formatos Suportados</a>
+      <a href="#conversor">5. Formato .SENT + Conversor PC</a>
+      <a href="#estante">6. Navegando na Estante</a>
+      <a href="#detalhes">7. Detalhes e Capas por Capítulo</a>
+      <a href="#leitor">8. Controles do Leitor (DS3)</a>
+      <a href="#modos">9. Modos de Leitura e Rotação 90°</a>
+      <a href="#extras">10. Música MP3, Conquistas e Ocultas</a>
+      <a href="#rede">11. SENTRYweb, Perfis e SMB (LAN)</a>
+      <a href="#dicas">12. Dúvidas e Solução de Problemas</a>
+    </nav>
+  </aside>
+
+  <main>
+    <div class="hero" id="inicio">
+      <h2>Bem-vindo ao SENTRYps3</h2>
+      <p>
+        O <strong>SENTRYps3</strong> é um leitor nativo de mangás, quadrinhos (HQs) e webtoons feito em C diretamente para o hardware do <strong>PlayStation 3</strong> (CFW / HEN).
+        Ele roda a 60 FPS na GPU RSX com suporte a capas em cache, música MP3 de fundo, leitura pela rede e formato nativo ultra-rápido <code>.sent</code>.
+      </p>
+      <div class="pill-row">
+        <span class="pill cyan">CBZ / ZIP / IMG</span>
+        <span class="pill green">EPUB (Mangá/HQ)</span>
+        <span class="pill orange">MOBI / AZW3</span>
+        <span class="pill cyan">SENT / SENTR (DXT1 RSX)</span>
+        <span class="pill purple">WebP · AVIF · JPG · PNG</span>
+      </div>
+    </div>
+
+    <section id="instalacao">
+      <h3>1. Instalação no PS3 (Passo a Passo)</h3>
+      <ol>
+        <li>Baixe o arquivo <code>SENTRYps3_v1.7.5.pkg</code> (ou <code>SENTRYps3.pkg</code>).</li>
+        <li>Copie o arquivo <code>.pkg</code> para a raiz de um pendrive USB (FAT32) ou envie por FTP para <code>/dev_hdd0/packages/</code>.</li>
+        <li>No PS3 (com <strong>HEN</strong> ativado ou em <strong>CFW</strong>), abra <strong>Package Manager → Install Package Files</strong> e selecione o <code>SENTRYps3</code>.</li>
+        <li>Após instalar, o ícone do <strong>SENTRYps3</strong> aparecerá na XMB (aba Jogos).</li>
+      </ol>
+      <div class="tip">
+        <strong>Dica:</strong> Ao atualizar de uma versão anterior para uma mais nova, não precisa desinstalar o app antigo — instalar o novo <code>.pkg</code> por cima preserva todo o seu histórico, progresso de leitura, conquistas e configurações.
+      </div>
+    </section>
+
+    <section id="pastas">
+      <h3>2. Onde colocar seus Mangás e HQs</h3>
+      <p>Você pode guardar suas obras no HD interno do PS3, em pendrive/HD externo ou na rede. As pastas escaneadas automaticamente são:</p>
+      <div class="grid-2">
+        <div class="box">
+          <strong>HD Interno do PS3</strong>
+          <code>/dev_hdd0/MANGAS/</code><br>
+          <code>/dev_hdd0/comics/</code>
+        </div>
+        <div class="box">
+          <strong>Pendrive / HD USB (FAT32 / NTFS / exFAT)</strong>
+          <code>/dev_usb000/MANGAS/</code><br>
+          <code>/dev_usb001/MANGAS/</code>
+        </div>
+      </div>
+      <h4>Como organizar as pastas</h4>
+      <ul>
+        <li><strong>Série com vários capítulos/volumes:</strong> crie uma pasta com o nome da obra (ex: <code>/dev_hdd0/MANGAS/One Piece/</code>) e coloque dentro os arquivos <code>Cap 01.cbz</code>, <code>Cap 02.cbz</code>, ou subpastas com imagens.</li>
+        <li><strong>Volume único / One-shot:</strong> pode colocar o arquivo (<code>.cbz</code>, <code>.epub</code>, <code>.mobi</code>, <code>.sent</code>) direto dentro de <code>/dev_hdd0/MANGAS/</code>.</li>
+        <li><strong>Pasta qualquer via Explorar:</strong> se seus arquivos estiverem em outra pasta do HD ou USB, abra a aba <strong>Explorar</strong>, navegue até ela e aperte <span class="btn-ps">□</span> para adicioná-la à Estante (ou <span class="btn-ps">×</span> direto em um arquivo para ler avulso).</li>
+      </ul>
+      <div class="tip">
+        <strong>USB em NTFS ou exFAT (arquivos &gt; 4 GB):</strong> vá em <strong>Ajustes</strong> e ative a opção <strong>USB NTFS / exFAT</strong> (desligada por padrão para o boot ser instantâneo).
+      </div>
+    </section>
+
+    <section id="formatos">
+      <h3>3. Formatos Suportados</h3>
+      <table>
+        <thead>
+          <tr><th>Badge</th><th>Extensões</th><th>Observações</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>CBZ</strong></td><td><code>.cbz</code>, <code>.zip</code></td><td>Formato padrão. Suporta volumes com subpastas internas de capítulos!</td></tr>
+          <tr><td><strong>IMG</strong></td><td>Pastas de imagens</td><td>Pastas contendo <code>.jpg</code>, <code>.png</code>, <code>.webp</code>, <code>.avif</code>, <code>.bmp</code>, <code>.gif</code>.</td></tr>
+          <tr><td><strong>EPUB</strong></td><td><code>.epub</code></td><td>Suporte a EPUBs de mangá/HQ (lê <code>container.xml</code>, <code>.opf</code> e detecta leitura RTL automática).</td></tr>
+          <tr><td><strong>MOBI</strong></td><td><code>.mobi</code>, <code>.azw</code>, <code>.azw3</code></td><td>Suporte a mangás Kindle <strong>sem DRM</strong> com ordenação automática.</td></tr>
+          <tr><td><strong>SENT</strong></td><td><code>.sent</code>, <code>.sentr</code></td><td>Formato nativo de máxima velocidade para PS3 (texturas DXT1 direto na VRAM da GPU).</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="conversor">
+      <h3>4. Usando o Formato Nativo <code>.SENT</code> (Conversor PC)</h3>
+      <p>
+        O formato <code>.sent</code> pré-comprime as páginas no PC em <strong>DXT1 (BC1)</strong> alinhado a 128 bytes. Assim o PS3 não gasta CPU decodificando JPEG/WebP/AVIF — as páginas vão direto do disco para a GPU RSX com abertura instantânea e até 48 fatias em memória.
+      </p>
+      <h4>Como converter no Windows usando o <code>SENTRY_Conversor.exe</code>:</h4>
+      <ol>
+        <li>Abra o <strong><code>SENTRY_Conversor.exe</code></strong> (ou arraste um <code>.cbz</code>/pasta direto em cima dele).</li>
+        <li>Clique em <strong>CBZ</strong> ou <strong>Pasta</strong> para escolher a origem (você também pode arrastar o arquivo direto para dentro da janela aberta).</li>
+        <li>Marque <strong>Modo Webtoon</strong> se for um manhwa/webtoon de tira vertical longa (ele pré-fatia em tiras de 1024px sem costura).</li>
+        <li>Marque <strong>Mangá RTL</strong> se a leitura for da direita para a esquerda.</li>
+        <li>Clique em <strong>CONVERTER PARA .SENT (DXT1)</strong> e copie o arquivo gerado para o PS3!</li>
+      </ol>
+    </section>
+
+    <section id="estante">
+      <h3>5. Navegando na Estante e Abas</h3>
+      <p>No topo do aplicativo existem 5 abas principais: <strong>Estante</strong>, <strong>Histórico</strong>, <strong>Central</strong> (Estatísticas e Conquistas), <strong>Explorar</strong> e <strong>Ajustes</strong>.</p>
+      <table>
+        <thead>
+          <tr><th>Botão</th><th>Ação na Estante</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="btn-ps">L1</span> / <span class="btn-ps">R1</span></td><td>Troca entre as 5 abas principais.</td></tr>
+          <tr><td><span class="btn-ps">L2</span> / <span class="btn-ps">R2</span></td><td>Filtra por status: <em>Todos → Lendo → Vou Ler → Lido → Favoritos</em>.</td></tr>
+          <tr><td><span class="btn-ps">□</span></td><td>Filtra por formato: <em>Todos → CBZ → IMG → EPUB → MOBI → SENT</em>.</td></tr>
+          <tr><td><span class="btn-ps">SELECT</span></td><td>Alterna ordenação entre <em>Nome</em> e <em>Data de leitura</em> (salva por aba).</td></tr>
+          <tr><td><span class="btn-ps">△</span></td><td>Abre o <strong>Menu Rápido</strong> da obra (Ler, Vou Ler, Lendo, Lido, Favorito, Ocultar).</td></tr>
+          <tr><td><span class="btn-ps">×</span></td><td>Abre a tela de <strong>Detalhes</strong> da obra selecionada.</td></tr>
+          <tr><td><span class="btn-ps">○</span></td><td>Abre confirmação para sair do SENTRYps3 para a XMB.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="detalhes">
+      <h3>6. Tela de Detalhes e Capas Individuais por Capítulo</h3>
+      <ul>
+        <li><strong>Sinopse e Metadados:</strong> mostra autor, gêneros, barra de progresso e sinopse com rolagem automática suave. Aperte <span class="btn-ps">△</span> para abrir a sinopse completa em tela cheia.</li>
+        <li><strong>Capas Individuais por Capítulo:</strong> na lista da direita, cada capítulo exibe a miniatura da sua <strong>1ª página real</strong> (inclusive quando os capítulos estão em subpastas internas dentro de um único <code>.cbz</code> de volume). Ao navegar pelos capítulos, a capa grande da esquerda atualiza como prévia.</li>
+        <li>Você pode ativar ou desativar as capas individuais por capítulo em <strong>Ajustes → Capas Individuais por Capítulo</strong>.</li>
+      </ul>
+    </section>
+
+    <section id="leitor">
+      <h3>7. Controles Dentro do Leitor (DualShock 3)</h3>
+      <table>
+        <thead>
+          <tr><th>Controle</th><th>Função</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="btn-ps">R1</span> / <span class="btn-ps">L1</span> ou D-Pad ◀ ▶</td><td>Avança ou volta página (inverte automaticamente no modo <strong>Mangá RTL</strong>).</td></tr>
+          <tr><td>D-Pad ▲ ▼ ou Analógico Esq.</td><td>No modo <strong>Webtoon</strong>, rola suavemente para baixo/cima (emenda automaticamente na próxima página e avança capítulo se ativado nos Ajustes).</td></tr>
+          <tr><td><span class="btn-ps">R2</span> / <span class="btn-ps">L2</span> (gatilhos)</td><td>Zoom contínuo (aproximar / afastar). No Webtoon, o zoom ajustado é mantido nas páginas seguintes!</td></tr>
+          <tr><td>Analógico Esquerdo / Direito</td><td>Move a página ampliada (Pan) ou rola o Webtoon.</td></tr>
+          <tr><td><span class="btn-ps">L3</span> ou <span class="btn-ps">R3</span></td><td>Reseta o zoom para <code>1.00x</code> e centraliza a página.</td></tr>
+          <tr><td><span class="btn-ps">△</span></td><td><strong>Gira a tela em 90°</strong> (e aperta de novo para voltar a <code>0°</code>) — ideal para usar TV/monitor na vertical!</td></tr>
+          <tr><td><span class="btn-ps">□</span></td><td>Alterna o ajuste da tela: <em>Altura da TV</em> ↔ <em>Largura da TV</em>.</td></tr>
+          <tr><td><span class="btn-ps">SELECT</span> (barra fechada)</td><td>Inicia/pula para a próxima música MP3 (com a barra aberta, troca o Modo de Leitura).</td></tr>
+          <tr><td><span class="btn-ps">×</span> ou <span class="btn-ps">START</span></td><td>Abre/fecha a <strong>Barra do Leitor</strong> (Seekbar + 6 botões: Modo, Ajuste, Lido, Sumário, Música, Girar).</td></tr>
+          <tr><td><span class="btn-ps">○</span></td><td>Fecha a barra ou sai do leitor salvando exatamente a página atual.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="modos">
+      <h3>8. Modos de Leitura e Rotação 90° (Uso Vertical)</h3>
+      <div class="grid-2">
+        <div class="box">
+          <strong>Ocidental (LTR)</strong>
+          Leitura padrão da esquerda para a direita.
+        </div>
+        <div class="box">
+          <strong>Mangá (RTL)</strong>
+          Leitura japonesa da direita para a esquerda (detectado automaticamente em EPUB/SENT marcados como RTL).
+        </div>
+        <div class="box">
+          <strong>Página Dupla 16:9</strong>
+          Exibe 2 páginas lado a lado na TV widescreen (páginas duplas panorâmicas são exibidas inteiras automaticamente).
+        </div>
+        <div class="box">
+          <strong>Webtoon (Scroll Infinito)</strong>
+          Rolagem vertical contínua sem saltos entre fatias. Funciona também em <strong>90°</strong> com <span class="btn-ps">△</span> para quem coloca o monitor/TV em pé!
+        </div>
+      </div>
+    </section>
+
+    <section id="extras">
+      <h3>9. Música MP3, Conquistas e Obras Ocultas</h3>
+      <ul>
+        <li><strong>Música MP3 de fundo:</strong> coloque arquivos <code>.mp3</code> em <code>/dev_hdd0/MUSIC/</code> (ou <code>/dev_usb000/MUSIC/</code>, ou aperte <span class="btn-ps">START</span> sobre qualquer pasta no Explorar). Dentro do leitor, abra o botão <strong>Música</strong> para escolher faixas e ajustar o volume.</li>
+        <li><strong>16 Conquistas + Perfis de Leitor:</strong> acompanhe horas lidas, páginas totais, sequência de dias e conquistas estilo Steam na aba <strong>Central</strong>.</li>
+        <li><strong>Obras Ocultas (Macaquinho):</strong> aperte <span class="btn-ps">□</span> na tela de Detalhes (ou use o Menu Rápido <span class="btn-ps">△</span>) para ocultar/exibir uma obra. Por padrão, obras ocultas somem da Estante, Busca e Histórico; se você ativar <strong>Exibir Obras Ocultas</strong> nos Ajustes, elas aparecem marcadas com o selo roxo do <strong>macaquinho</strong>.</li>
+        <li><strong>10 Idiomas Offline:</strong> Português, Inglês, Espanhol, Italiano, Francês, Alemão, Turco, Russo, Coreano e Japonês (troca instantânea nos Ajustes).</li>
+      </ul>
+    </section>
+
+    <section id="rede">
+      <h3>10. Leitura pela Rede: SENTRYweb e SMB (Windows / NAS)</h3>
+      <div class="grid-2">
+        <div class="box">
+          <strong>SENTRYweb (Servidor HTTP / Raspberry Pi / PC)</strong>
+          Em <strong>Ajustes → SENTRYweb</strong>, informe o IP e a porta do seu servidor SENTRYweb. O PS3 sincroniza biblioteca, capas, progresso e suporta <strong>Múltiplos Perfis (com PIN)</strong>.
+        </div>
+        <div class="box">
+          <strong>SMB v2/v3 (Pasta compartilhada do Windows/NAS)</strong>
+          Em <strong>Ajustes → SMB</strong>, configure IP, nome do compartilhamento (ex: <code>MANGAS</code>) e usuário/senha para ler seus arquivos direto pela rede local sem copiar para o PS3.
+        </div>
+      </div>
+    </section>
+
+    <section id="dicas">
+      <h3>11. Dúvidas Comuns e Solução de Problemas</h3>
+      <ul>
+        <li><strong>Adicionei capítulos novos na pasta, como atualizar?</strong> Vá em <strong>Ajustes → Re-escanear Biblioteca</strong> para atualizar a Estante na hora.</li>
+        <li><strong>Alguma capa ficou errada ou desatualizada:</strong> vá em <strong>Ajustes → Limpar Cache</strong> para regerar as miniaturas <code>.sntc</code>.</li>
+        <li><strong>Como sair com segurança sem perder o progresso?</strong> O progresso é salvo a cada 5 páginas, ao concluir capítulo e sempre que você sai do leitor com <span class="btn-ps">○</span>.</li>
+        <li><strong>Arquivo com DRM (Kindle protegido):</strong> arquivos <code>.mobi</code>/<code>.azw3</code> criptografados com DRM não podem ser abertos — apenas versões sem DRM.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>

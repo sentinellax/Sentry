@@ -41,12 +41,14 @@ Para leitura instantânea no PlayStation 3 (eliminando o gargalo de decodificar 
 * **Payloads DXT1 / BC1** (blocos 4×4, 8 bytes/bloco) alinhados a 128 bytes — enviados direto para a VRAM do RSX sem decodificação pesada.
 * **Pré-fatiamento automático** múltiplo de 4 px para Webtoons contínuos sem costura.
 
-### Conversor PC (`tools/convert_to_sent.py`)
-Requer Python 3 + Pillow (`pip install pillow`):
+### Conversor PC (`tools/sent_converter_go/` e `tools/convert_to_sent.py`)
+* **Executável Windows (`SENTRY_Conversor.exe` — código em `tools/sent_converter_go/`):** conversor nativo em Go multi-thread (zero dependências, basta baixar na aba **Releases**).
+* **Script Python (`tools/convert_to_sent.py`):** requer Python 3 + Pillow (`pip install pillow`):
 ```bash
 python tools/convert_to_sent.py entrada.cbz saida.sent --webtoon --max-w 1280 --slice-h 1024
 python tools/convert_to_sent.py pasta_imagens/ saida.sentr --webtoon --rtl
 ```
+> 📖 Veja também o guia completo em [`GUIA_SENTRYps3.html`](./GUIA_SENTRYps3.html).
 
 ---
 
