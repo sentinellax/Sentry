@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/SENTRYdroid-v1.8.9.3-00E5FF?style=for-the-badge&logo=android&logoColor=white" alt="SENTRYdroid" />
+  <img src="https://img.shields.io/badge/SENTRYdroid-v1.8.9.4-00E5FF?style=for-the-badge&logo=android&logoColor=white" alt="SENTRYdroid" />
   <img src="https://img.shields.io/badge/SENTRYweb-Go%20%2B%20SQLite-00E5FF?style=for-the-badge&logo=go&logoColor=white" alt="SENTRYweb" />
   <img src="https://img.shields.io/badge/SENTRYps3-v1.7.4-00E5FF?style=for-the-badge&logo=playstation&logoColor=white" alt="SENTRYps3" />
 </p>
@@ -33,13 +33,15 @@ flowchart LR
 
 | Módulo | Pasta | Plataforma | Stack Principal | Versão Atual | Formatos Suportados | Rede / Sync |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **SENTRYdroid** | [`sentrydroid/`](./sentrydroid) | Android 5.0+ (`minSdk 21`) | Kotlin, Gradle, Coil, Junrar, AVIF | **`v1.8.9.3`** (`121`) | CBZ, CBR (RAR4/5), EPUB, PDF, IMG, AVIF | Cliente **SENTRYweb** (streaming + sync bidirecional) |
-| **SENTRYweb** | [`sentryweb/`](./sentryweb) | Linux, Windows, ARM (Pi 3), Docker | Go (`//go:embed`), SQLite WAL, JS/CSS | **Self-Hosted** | CBZ, CBR, EPUB, PDF (`206 Range`), IMG | Servidor central REST + **AniList / MangaDex / MAL** |
+| **SENTRYdroid** | [`sentrydroid/`](./sentrydroid) | Android 5.0+ (`minSdk 21`) | Kotlin, Gradle, Coil, Junrar, AVIF | **`v1.8.9.4`** (`122`) | CBZ, CBR (RAR4/5), EPUB, MOBI, PDF, IMG, AVIF | Cliente **SENTRYweb** (streaming + sync bidirecional) |
+| **SENTRYweb** | [`sentryweb/`](./sentryweb) | Linux, Windows, ARM (Pi 3), Docker | Go (`//go:embed`), SQLite WAL, JS/CSS | **Self-Hosted** | CBZ, CBR, EPUB, MOBI, PDF (`206 Range`), IMG | Servidor central REST + **AniList / MangaDex / MAL** |
 | **SENTRYps3** | [`sentryps3/`](./sentryps3) | PlayStation 3 (CFW / HEN) | C, PSL1GHT, Tiny3D (RSX), Cell PPU/SPU | **`v1.7.4`** (`01.74`) | CBZ, ZIP, EPUB, JPG, PNG, WebP (+ MP3 de fundo) | Cliente **SENTRYweb** (HTTP) + **SMBv2/v3** + USB NTFS/exFAT |
 
 ---
 
-## 📱 1. SENTRYdroid (`sentrydroid/`) — `v1.8.9.3`
+## 📱 1. SENTRYdroid (`sentrydroid/`) — `v1.8.9.4`
+
+> 📖 Documentação técnica completa dentro da pasta: [`sentrydroid/README.md`](./sentrydroid/README.md)
 
 Aplicativo Android nativo (ID `com.sentinellax.sentrydroid`) projetado para leitura fluida em telas AMOLED/OLED, com suporte completo a bibliotecas locais e integração transparente com o servidor **SENTRYweb** na rede Wi-Fi.
 
@@ -52,7 +54,7 @@ Aplicativo Android nativo (ID `com.sentinellax.sentrydroid`) projetado para leit
   <img src="./docs/screenshots/sentrydroid-settings.png" alt="SENTRYdroid — Ajustes e Biblioteca" width="19%" />
 </p>
 
-* **Formatos & Decodificação:** Suporte nativo a **CBZ/ZIP**, **CBR** (RAR4 e RAR5 via `junrar`), **EPUB**, **PDF** e pastas de imagens, incluindo fallback nativo **AVIF** (`org.aomedia.avif.android`) para Android 10/11 e inferiores.
+* **Formatos & Decodificação:** Suporte nativo a **CBZ/ZIP**, **CBR** (RAR4 e RAR5 via `junrar`), **EPUB**, **MOBI**, **PDF** e pastas de imagens, incluindo fallback nativo **AVIF** (`org.aomedia.avif.android`) para Android 10/11 e inferiores.
 * **Leitor Completo:**
   * Modos **Ocidental (LTR)**, **Mangá (RTL)** e **Webtoon Contínuo**.
   * **Auto-Crop** automático de bordas brancas/pretas.
@@ -79,6 +81,8 @@ gradle assembleRelease
 
 ## 🌐 2. SENTRYweb (`sentryweb/`)
 
+> 📖 Documentação técnica completa dentro da pasta: [`sentryweb/README.md`](./sentryweb/README.md)
+
 Servidor web **self-hosted** escrito em **Go** (binário único com frontend embutido via `//go:embed` e **SQLite WAL** sem CGO via `modernc.org/sqlite`). Foi arquitetado especificamente para rodar tranquilamente em hardware modesto, como um **Raspberry Pi 3 (1 GB RAM + Cartão SD / CasaOS)**, delegando o processamento pesado (PDF, EPUB, Webtoon, Auto-Crop, Zoom/Pan) para o navegador do cliente.
 
 ### Principais Recursos (SENTRYweb)
@@ -98,7 +102,8 @@ Servidor web **self-hosted** escrito em **Go** (binário único com frontend emb
 * **Leitor Client-Side:**
   * **CBZ / CBR / IMG:** Paginado LTR, Mangá RTL, Webtoon virtualizado com liberação de memória, pinça/duplo-toque, Auto-Crop em `<canvas>` e grade de miniaturas.
   * **PDF:** `pdf.js` offline em `web/vendor/` usando **HTTP Byte-Range (`206 Partial Content`)** + geração automática de capa na primeira abertura.
-  * **EPUB:** Renderização HTML/CSS isolada com temas OLED, Escuro, Sépia e Claro, ajuste de fonte, tamanho e margens.
+  * **EPUB & MOBI:** Renderização HTML/CSS isolada com temas OLED, Escuro, Sépia e Claro, ajuste de fonte, tamanho e margens.
+  * **SENTRYmanager & Perfis:** Painel administrativo protegido por PIN com CPU/RAM, cache CBR, explorador de pastas, logs ao vivo e múltiplos perfis de leitor.
 * **Proteções para Raspberry Pi 3:**
   * Worker único para geração de capas (`300×450px` JPEG q=82).
   * Cache LRU de CBR em RAM (`/dev/shm` / `/tmp/cbr_cache`, limite de 64 MB).
@@ -137,6 +142,8 @@ Servidor web **self-hosted** escrito em **Go** (binário único com frontend emb
 
 ## 🎮 3. SENTRYps3 (`sentryps3/`) — `v1.7.4`
 
+> 📖 Documentação técnica completa dentro da pasta: [`sentryps3/README.md`](./sentryps3/README.md)
+
 Leitor homebrew nativo de alta performance para **PlayStation 3 (CFW e HEN)** escrito em **C** com **PSL1GHT** e **Tiny3D (RSX)**, aproveitando a arquitetura Cell BE (PPU + SPU) com loop a **60 FPS**.
 
 ### Arquitetura & Recursos (SENTRYps3)
@@ -148,7 +155,7 @@ Leitor homebrew nativo de alta performance para **PlayStation 3 (CFW e HEN)** es
   * Pool fixo de **96 MB de VRAM** (com fallback seguro para 48 MB): **6 slots × 16 MB** no modo paginado (`Ocidental`, `Mangá`, `Dupla 16:9`) ou **12 slots × 8 MB** no **Webtoon Streaming** contínuo.
   * Prefetch multi-thread na PPU (`+1`, `+2`, `-1`) e fila segura de liberação de VRAM (`rsxFree` adiado).
 * **Decodificação & Cache (`cbz_loader.c` / `cbz_spu.c` / `sentry_data.c`):**
-  * Leitura direta do Central Directory do `.cbz`/`.zip` via `miniz` (zero extração em disco), com **JPEG**, **PNG** e **WebP nativo** (`libwebp`), além de auto-crop de margens.
+  * Leitura direta do Central Directory do `.cbz`/`.zip` via `miniz` (zero extração em disco), suporte a **`.epub`**, **JPEG**, **PNG** e **WebP nativo** (`libwebp`), além de auto-crop de margens.
   * Cache LRU de **64 capas na VRAM** (10 MB) + cache persistente em disco `.sntc` (`USRDIR/cache/`).
   * Persistência de progresso e **16 conquistas** (paridade 1:1 com SENTRYdroid, com pop-up estilo Steam e vibração no DualShock 3) em `USRDIR/data/sentry_state.json`.
 * **Áudio, Rede & Armazenamento:**

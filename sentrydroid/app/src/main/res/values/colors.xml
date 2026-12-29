@@ -23,6 +23,7 @@
     <color name="badge_cbz">#06B6D4</color>
     <color name="badge_pdf">#F43F5E</color>
     <color name="badge_epub">#10B981</color>
+    <color name="badge_mobi">#F97316</color>
     <color name="badge_img">#EAB308</color>
 
     <color name="progress_track">#1E242C</color>

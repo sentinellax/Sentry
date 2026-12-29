@@ -14,6 +14,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/nwaples/rardecode/v2"
+
 	"sentryweb/internal/natural"
 )
 
@@ -141,9 +143,9 @@ func isZipMagic(filePath string) bool {
 
 func (m *CBRManager) ToolInfo() string {
 	if m.toolName == "" {
-		return "none (instale unrar, bsdtar ou 7z)"
+		return "builtin (Go rardecode)"
 	}
-	return m.toolName
+	return "builtin (Go rardecode) + " + m.toolName
 }
 
 func (m *CBRManager) CacheStats() (int64, string) {
@@ -167,6 +169,118 @@ func fileKey(filePath string) string {
 	return hex.EncodeToString(h[:])[:16]
 }
 
+func listPagesRarGo(filePath string) ([]string, error) {
+	rc, err := rardecode.OpenReader(filePath)
+	if err != nil {
+		return nil, err
+	}
+	defer rc.Close()
+
+	var pages []string
+	for {
+		hdr, err := rc.Next()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return nil, err
+		}
+		if hdr.IsDir {
+			continue
+		}
+		name := strings.ReplaceAll(hdr.Name, "\\", "/")
+		if natural.IsImageFile(name) {
+			pages = append(pages, name)
+		}
+	}
+	sort.Slice(pages, func(i, j int) bool {
+		return natural.Less(pages[i], pages[j])
+	})
+	return pages, nil
+}
+
+func readSingleImageRarGo(filePath, entryName string) ([]byte, string, error) {
+	rc, err := rardecode.OpenReader(filePath)
+	if err != nil {
+		return nil, "", err
+	}
+	defer rc.Close()
+
+	normTarget := strings.ReplaceAll(entryName, "\\", "/")
+	for {
+		hdr, err := rc.Next()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return nil, "", err
+		}
+		if hdr.IsDir {
+			continue
+		}
+		name := strings.ReplaceAll(hdr.Name, "\\", "/")
+		if name == normTarget || filepath.Base(name) == filepath.Base(normTarget) {
+			data, err := io.ReadAll(rc)
+			if err != nil {
+				return nil, "", err
+			}
+			return data, MimeFromName(name), nil
+		}
+	}
+	return nil, "", fmt.Errorf("entry not found in rar: %s", entryName)
+}
+
+func extractRarGo(filePath, targetDir string) error {
+	rc, err := rardecode.OpenReader(filePath)
+	if err != nil {
+		return err
+	}
+	defer rc.Close()
+
+	extractedAny := false
+	for {
+		hdr, err := rc.Next()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return err
+		}
+		if hdr.IsDir {
+			continue
+		}
+		name := strings.ReplaceAll(hdr.Name, "\\", "/")
+		if !natural.IsImageFile(name) {
+			continue
+		}
+		cleanRel := filepath.Clean(filepath.FromSlash(name))
+		if filepath.IsAbs(cleanRel) || strings.HasPrefix(cleanRel, "..") {
+			continue
+		}
+		dstPath := filepath.Join(targetDir, cleanRel)
+		if err := os.MkdirAll(filepath.Dir(dstPath), 0755); err != nil {
+			return err
+		}
+		out, err := os.Create(dstPath)
+		if err != nil {
+			return err
+		}
+		_, copyErr := io.Copy(out, rc)
+		closeErr := out.Close()
+		if copyErr != nil {
+			return copyErr
+		}
+		if closeErr != nil {
+			return closeErr
+		}
+		extractedAny = true
+	}
+	if !extractedAny {
+		return fmt.Errorf("nenhuma imagem encontrada no arquivo RAR")
+	}
+	return nil
+}
+
 func (m *CBRManager) ListPagesQuick(filePath string) ([]string, error) {
 	if isZipMagic(filePath) {
 		return ListCBZPages(filePath, "")
@@ -182,8 +296,12 @@ func (m *CBRManager) ListPagesQuick(filePath string) ([]string, error) {
 	tools := append([]cbrTool(nil), m.tools...)
 	m.mu.Unlock()
 
+	if pages, err := listPagesRarGo(filePath); err == nil && len(pages) > 0 {
+		return pages, nil
+	}
+
 	if len(tools) == 0 {
-		return nil, fmt.Errorf("nenhum extrator RAR encontrado (instale unrar, bsdtar ou 7z)")
+		return nil, fmt.Errorf("falha ao ler arquivo RAR/CBR")
 	}
 
 	var lastErr error
@@ -247,8 +365,12 @@ func (m *CBRManager) ReadSingleImage(filePath, entryName string) ([]byte, string
 	tools := append([]cbrTool(nil), m.tools...)
 	m.mu.Unlock()
 
+	if data, mime, err := readSingleImageRarGo(filePath, entryName); err == nil {
+		return data, mime, nil
+	}
+
 	if len(tools) == 0 {
-		return nil, "", fmt.Errorf("extrator RAR indisponível")
+		return nil, "", fmt.Errorf("falha ao extrair imagem do RAR/CBR")
 	}
 
 	var lastErr error
@@ -284,10 +406,6 @@ func (m *CBRManager) EnsureExtracted(filePath string) (*cbrCacheEntry, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	if len(m.tools) == 0 {
-		return nil, fmt.Errorf("nenhum utilitário RAR encontrado no sistema (instale unrar, bsdtar ou 7z)")
-	}
-
 	key := fileKey(filePath)
 	if e, ok := m.entries[key]; ok {
 		if _, err := os.Stat(e.dir); err == nil {
@@ -301,31 +419,49 @@ func (m *CBRManager) EnsureExtracted(filePath string) (*cbrCacheEntry, error) {
 	m.evictLocked(MaxCBRCacheBytes / 2)
 
 	targetDir := filepath.Join(m.baseDir, key)
-	var extracted bool
+	extracted := false
 	var lastErr error
-	for _, tl := range m.tools {
-		_ = os.RemoveAll(targetDir)
-		if err := os.MkdirAll(targetDir, 0755); err != nil {
-			return nil, err
-		}
-		var cmd *exec.Cmd
-		switch tl.name {
-		case "unrar":
-			cmd = exec.Command(tl.path, "x", "-o+", "-inul", "-p-", filePath, targetDir+string(os.PathSeparator))
-		case "bsdtar":
-			cmd = exec.Command(tl.path, "-xf", filePath, "-C", targetDir)
-		case "7z":
-			cmd = exec.Command(tl.path, "x", "-y", "-bd", "-o"+targetDir, filePath)
-		}
-		if out, err := cmd.CombinedOutput(); err != nil {
-			lastErr = fmt.Errorf("extract cbr failed (%s): %v %s", tl.name, err, string(out))
-			continue
-		}
+
+	// 1. Try pure-Go RAR3/RAR4/RAR5 decoder (zero external binaries needed)
+	_ = os.RemoveAll(targetDir)
+	if err := os.MkdirAll(targetDir, 0755); err != nil {
+		return nil, err
+	}
+	if err := extractRarGo(filePath, targetDir); err == nil {
 		extracted = true
-		break
+	} else {
+		lastErr = fmt.Errorf("extract cbr (rardecode): %w", err)
+	}
+
+	// 2. Fallback to external tools if available
+	if !extracted {
+		for _, tl := range m.tools {
+			_ = os.RemoveAll(targetDir)
+			if err := os.MkdirAll(targetDir, 0755); err != nil {
+				return nil, err
+			}
+			var cmd *exec.Cmd
+			switch tl.name {
+			case "unrar":
+				cmd = exec.Command(tl.path, "x", "-o+", "-inul", "-p-", filePath, targetDir+string(os.PathSeparator))
+			case "bsdtar":
+				cmd = exec.Command(tl.path, "-xf", filePath, "-C", targetDir)
+			case "7z":
+				cmd = exec.Command(tl.path, "x", "-y", "-bd", "-o"+targetDir, filePath)
+			}
+			if out, err := cmd.CombinedOutput(); err != nil {
+				lastErr = fmt.Errorf("extract cbr failed (%s): %v %s", tl.name, err, string(out))
+				continue
+			}
+			extracted = true
+			break
+		}
 	}
 	if !extracted {
 		_ = os.RemoveAll(targetDir)
+		if lastErr == nil {
+			lastErr = fmt.Errorf("falha ao extrair CBR")
+		}
 		return nil, lastErr
 	}
 

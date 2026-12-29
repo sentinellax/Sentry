@@ -16,7 +16,7 @@ const PILLS = [
   { id: 'fav', key: 'pill_fav' },
 ];
 
-const FORMATS = ['Todos', 'CBZ', 'CBR', 'PDF', 'EPUB', 'IMG'];
+const FORMATS = ['Todos', 'CBZ', 'CBR', 'PDF', 'EPUB', 'MOBI', 'IMG'];
 const attemptedClientCovers = new Set();
 let clientCoverWorkerRunning = false;
 

@@ -2561,6 +2561,7 @@ int main(int argc, const char *argv[]) {
                         g_fmt_filter = (g_fmt_filter == -1) ? FMT_CBZ
                                      : (g_fmt_filter == FMT_CBZ) ? FMT_IMG
                                      : (g_fmt_filter == FMT_IMG) ? FMT_EPUB
+                                     : (g_fmt_filter == FMT_EPUB) ? FMT_MOBI
                                      : -1;
                         rebuild_shelf_list();
                     } else if (in.pressed & P_SELECT) {

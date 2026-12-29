@@ -21,7 +21,8 @@ typedef enum CbzResult {
     CBZ_ERR_IMAGE_TOO_LARGE = -8,
     CBZ_ERR_DECODE_FAILED   = -9,
     CBZ_ERR_UNSUPPORTED_FMT = -10,
-    CBZ_ERR_MUTEX           = -11
+    CBZ_ERR_MUTEX           = -11,
+    CBZ_ERR_DRM             = -12
 } CbzResult;
 
 typedef enum CbzLoadMode {
@@ -119,6 +120,7 @@ int         cbz_natural_compare(const char *a, const char *b);
 int         cbz_is_supported_image_name(const char *filename);
 int         cbz_is_archive_filename(const char *filename);
 int         cbz_is_epub_filename(const char *filename);
+int         cbz_is_mobi_filename(const char *filename);
 int         cbz_is_rtl(const CbzArchive *archive);
 int         cbz_scan_internal_chapters(const char *filepath, char out_prefixes[][160], int max_chapters);
 const char *cbz_result_to_string(CbzResult err);

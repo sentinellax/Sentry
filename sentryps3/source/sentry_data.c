@@ -469,6 +469,7 @@ const char *sentry_format_name(SentryFormat fmt) {
         case FMT_CBR:  return "CBR";
         case FMT_PDF:  return "PDF";
         case FMT_EPUB: return "EPUB";
+        case FMT_MOBI: return "MOBI";
         default:       return "CBZ";
     }
 }
@@ -480,12 +481,15 @@ uint32_t sentry_format_color(SentryFormat fmt) {
         case FMT_CBR:  return COL_BADGE_CBR;
         case FMT_PDF:  return COL_BADGE_PDF;
         case FMT_EPUB: return COL_BADGE_EPUB;
+        case FMT_MOBI: return COL_BADGE_MOBI;
         default:       return COL_BADGE_CBZ;
     }
 }
 
 static SentryFormat archive_format_from_name(const char *name) {
-    return cbz_is_epub_filename(name) ? FMT_EPUB : FMT_CBZ;
+    if (cbz_is_mobi_filename(name)) return FMT_MOBI;
+    if (cbz_is_epub_filename(name)) return FMT_EPUB;
+    return FMT_CBZ;
 }
 
 const char *sentry_status_name(ReadingStatus st) {
@@ -1110,6 +1114,7 @@ static SentryFormat parse_sentryweb_format(const char *fmt) {
     if (strcmp(fmt, "CBR") == 0)  return FMT_CBR;
     if (strcmp(fmt, "PDF") == 0)  return FMT_PDF;
     if (strcmp(fmt, "EPUB") == 0) return FMT_EPUB;
+    if (strcmp(fmt, "MOBI") == 0 || strcmp(fmt, "AZW3") == 0) return FMT_MOBI;
     if (strcmp(fmt, "IMG") == 0)  return FMT_IMG;
     return FMT_CBZ;
 }

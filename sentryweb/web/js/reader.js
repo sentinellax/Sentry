@@ -86,7 +86,7 @@ export async function renderReader(root, chapterId, state) {
   if (destroyed) return () => {};
 
   const isPDF = manifest.format === 'PDF';
-  const isEPUB = manifest.format === 'EPUB';
+  const isEPUB = manifest.format === 'EPUB' || manifest.format === 'MOBI';
   const isImageBased = !isPDF && !isEPUB;
 
   if (isPDF) {

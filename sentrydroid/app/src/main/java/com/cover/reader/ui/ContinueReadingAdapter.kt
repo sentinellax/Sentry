@@ -62,6 +62,7 @@ class ContinueReadingAdapter(
                 BookFormat.CBZ -> ContextCompat.getColor(context, R.color.badge_cbz)
                 BookFormat.PDF -> ContextCompat.getColor(context, R.color.badge_pdf)
                 BookFormat.EPUB -> ContextCompat.getColor(context, R.color.badge_epub)
+                BookFormat.MOBI -> ContextCompat.getColor(context, R.color.badge_mobi)
                 BookFormat.IMG -> ContextCompat.getColor(context, R.color.badge_img)
             }
             binding.txtRecentBadge.setTextColor(badgeColor)

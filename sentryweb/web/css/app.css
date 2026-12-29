@@ -619,6 +619,7 @@ img {
 .fmt-CBZ { background: var(--badge-cbz); color: #000000; }
 .fmt-PDF { background: var(--badge-pdf); color: #ffffff; }
 .fmt-EPUB { background: var(--badge-epub); color: #000000; }
+.fmt-MOBI { background: #F97316; color: #000000; }
 .fmt-IMG { background: var(--badge-img); color: #000000; }
 
 .hidden-badge {

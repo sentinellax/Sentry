@@ -1,6 +1,10 @@
 # 🛡️ SENTRYweb
 
-Versão **servidor web self-hosted** do **SENTRYdroid (`v1.8.7.8`)**, construída em **Go (binário único + frontend embutido via `//go:embed`) + SQLite WAL**, projetada para rodar com excelência em um **Raspberry Pi 3 (1 GB RAM + Cartão SD / CasaOS)** jogando toda a renderização pesada (PDF, EPUB, Webtoon, Auto-Crop, Zoom/Pan) para o navegador do cliente.
+Versão **servidor web self-hosted** do **SENTRYdroid**, construída em **Go (binário único + frontend embutido via `//go:embed`) + SQLite WAL**, projetada para rodar tranquilamente em hardware modesto como um **Raspberry Pi 3 (1 GB RAM + Cartão SD / CasaOS)** jogando toda a renderização pesada (PDF, EPUB, MOBI, Webtoon, Auto-Crop, Zoom/Pan) para o navegador do cliente.
+
+<p align="center">
+  <img src="../docs/screenshots/sentryweb-shelf.png" alt="SENTRYweb — Estante OLED" width="90%" />
+</p>
 
 ---
 
@@ -11,7 +15,8 @@ Versão **servidor web self-hosted** do **SENTRYdroid (`v1.8.7.8`)**, construíd
 - **Leitor Multi-Formato Client-Side:**
   - **CBZ / CBR / IMG:** Paginado LTR, Mangá RTL, Webtoon virtualizado com liberação de memória, pinça/duplo-toque zoom, Auto-Crop em `<canvas>`, Grade de Miniaturas, Sumário sincronizado em tempo real (`✓ LIDO`).
   - **PDF:** `pdf.js` 100% offline em `web/vendor/` usando HTTP Byte-Range (`206 Partial Content`) + geração automática de capa na primeira abertura.
-  - **EPUB:** Renderização HTML/CSS nativa isolada com temas OLED, Escuro, Sépia e Claro, troca de fonte, tamanho e margens.
+  - **EPUB & MOBI:** Renderização HTML/CSS nativa isolada (`epub.go` / `mobi.go`) com temas OLED, Escuro, Sépia e Claro, troca de fonte, tamanho, margens e avanço automático de capítulo.
+  - **SENTRYmanager & Perfis:** Painel administrativo protegido por PIN (`manager.go`) com CPU/RAM, cache CBR, explorador de pastas, logs ao vivo, QR Code de acesso e múltiplos perfis de leitor.
   - **Dimmer OLED & Wake Lock:** Modo Sistema/Manual controlado nos Ajustes + Screen Wake Lock API.
 - **Central do Leitor:** Estatísticas reais (sessões em `reading_sessions`), mapa de calor de 30 dias, **16 Conquistas em grid 4×4**, **Pop-up estilo Steam**, resposta tátil (`navigator.vibrate`) e **Meus Favoritos** com tempo real acumulado.
 - **Metadados Online:** Proxy backend para **AniList**, **MangaDex (PT-BR)** e **MyAnimeList (Jikan)** com cache SQLite e suporte a tags `[al:ID]`, `[mal:ID]` e UUID do MangaDex.

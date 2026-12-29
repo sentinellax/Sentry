@@ -31,7 +31,9 @@ func TestHiddenAndImageDetection(t *testing.T) {
 		t.Fatal("expected hidden image to be ignored")
 	}
 	if DetectArchiveFormat("vol01.cbz") != "CBZ" || DetectArchiveFormat("vol02.cbr") != "CBR" ||
-		DetectArchiveFormat("book.epub") != "EPUB" || DetectArchiveFormat("doc.pdf") != "PDF" {
+		DetectArchiveFormat("book.epub") != "EPUB" || DetectArchiveFormat("book.mobi") != "MOBI" ||
+		DetectArchiveFormat("book.prc") != "MOBI" || DetectArchiveFormat("book.azw") != "MOBI" ||
+		DetectArchiveFormat("doc.pdf") != "PDF" {
 		t.Fatal("format detection mismatch")
 	}
 }

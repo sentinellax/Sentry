@@ -988,6 +988,7 @@ class MainActivity : AppCompatActivity() {
             "📦 CBR (.cbr)",
             "📄 PDF (.pdf)",
             "📚 EPUB (.epub)",
+            "📙 MOBI (.mobi)",
             getString(R.string.format_img_option)
         )
         val formatValues = listOf(
@@ -996,6 +997,7 @@ class MainActivity : AppCompatActivity() {
             BookFormat.CBR,
             BookFormat.PDF,
             BookFormat.EPUB,
+            BookFormat.MOBI,
             BookFormat.IMG
         )
         SentryDialog.showOptions(
@@ -1629,6 +1631,7 @@ class MainActivity : AppCompatActivity() {
             BookFormat.CBZ -> ContextCompat.getColor(this, R.color.badge_cbz)
             BookFormat.PDF -> ContextCompat.getColor(this, R.color.badge_pdf)
             BookFormat.EPUB -> ContextCompat.getColor(this, R.color.badge_epub)
+            BookFormat.MOBI -> ContextCompat.getColor(this, R.color.badge_mobi)
             BookFormat.IMG -> ContextCompat.getColor(this, R.color.badge_img)
         }
         txtBadgeFormat.setTextColor(badgeColor)

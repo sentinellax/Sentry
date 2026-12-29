@@ -119,6 +119,7 @@ object BookParserFactory {
                 }
                 BookFormat.PDF -> PdfParser(file)
                 BookFormat.EPUB -> EpubParser(file, subfolder)
+                BookFormat.MOBI -> MobiParser(file)
                 BookFormat.IMG -> ImageFolderParser(file, subfolder)
             }
         } catch (e: Exception) {

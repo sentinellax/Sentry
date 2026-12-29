@@ -4,6 +4,7 @@
  * ============================================================================ */
 
 #include "cbz_loader.h"
+#include "mobi_manga.h"
 #include "sentry_extfs.h"
 #include "sentry_net.h"
 #include "sentry_smb.h"
@@ -303,6 +304,7 @@ struct CbzArchive {
     int            is_img_folder;
     int            is_http_chapter;
     int            is_epub;
+    int            is_mobi;
     int            is_rtl;
     CbzFileStream  stream;
     mz_zip_archive zip;
@@ -394,13 +396,25 @@ int cbz_is_epub_filename(const char *filename) {
     return (cbz_strcasecmp_ascii(dot, ".epub") == 0);
 }
 
+int cbz_is_mobi_filename(const char *filename) {
+    if (!filename || filename[0] == '\0') return 0;
+    const char *dot = strrchr(filename, '.');
+    if (!dot || dot[1] == '\0') return 0;
+    return (cbz_strcasecmp_ascii(dot, ".mobi") == 0 ||
+            cbz_strcasecmp_ascii(dot, ".azw")  == 0 ||
+            cbz_strcasecmp_ascii(dot, ".azw3") == 0);
+}
+
 int cbz_is_archive_filename(const char *filename) {
     if (!filename || filename[0] == '\0') return 0;
     const char *dot = strrchr(filename, '.');
     if (!dot || dot[1] == '\0') return 0;
     return (cbz_strcasecmp_ascii(dot, ".cbz")  == 0 ||
             cbz_strcasecmp_ascii(dot, ".zip")  == 0 ||
-            cbz_strcasecmp_ascii(dot, ".epub") == 0);
+            cbz_strcasecmp_ascii(dot, ".epub") == 0 ||
+            cbz_strcasecmp_ascii(dot, ".mobi") == 0 ||
+            cbz_strcasecmp_ascii(dot, ".azw")  == 0 ||
+            cbz_strcasecmp_ascii(dot, ".azw3") == 0);
 }
 
 int cbz_is_rtl(const CbzArchive *archive) {
@@ -764,7 +778,7 @@ static int epub_append_zip_image(
 
 static CbzResult cbz_open_epub_pages(CbzArchive *archive) {
     mz_uint cont_idx = 0U;
-    char opf_path[384] = { 0 };
+    char opf_path[512] = { 0 };
 
     if (epub_locate_zip_entry(&archive->zip, "META-INF/container.xml", &cont_idx)) {
         char *cxml = epub_extract_text_entry(&archive->zip, cont_idx, 256U * 1024U, NULL);
@@ -954,6 +968,55 @@ static CbzResult cbz_open_epub_pages(CbzArchive *archive) {
 
     archive->pages      = pages;
     archive->page_count = p_cnt;
+    return CBZ_OK;
+}
+
+/* ============================================================================
+ * MOBI / AZW3: indexa as imagens e reaproveita o mesmo pipeline de paginas
+ * ============================================================================ */
+static size_t cbz_mobi_read(void *opaque, uint64_t off, void *buf, size_t n) {
+    return cbz_miniz_read_callback(opaque, (mz_uint64)off, buf, n);
+}
+
+static int cbz_stream_is_mobi(CbzFileStream *stream) {
+    uint8_t magic[8];
+    return cbz_mobi_read(stream, 60ULL, magic, sizeof(magic)) == sizeof(magic) &&
+           memcmp(magic, "BOOKMOBI", 8) == 0;
+}
+
+static CbzResult cbz_open_mobi(CbzArchive *archive) {
+    mm_book book;
+    mm_result r = mm_index(&book, cbz_mobi_read, &archive->stream, archive->stream.file_size);
+    switch (r) {
+        case MM_OK:          break;
+        case MM_ERR_DRM:     return CBZ_ERR_DRM;
+        case MM_ERR_MEMORY:  return CBZ_ERR_OUT_OF_MEMORY;
+        case MM_ERR_NOPAGES: return CBZ_ERR_NO_IMAGES;
+        case MM_ERR_READ:    return CBZ_ERR_IO_READ;
+        default:             return CBZ_ERR_UNSUPPORTED_FMT;
+    }
+
+    archive->pages = (CbzPageEntry *)calloc((size_t)book.count, sizeof(CbzPageEntry));
+    if (!archive->pages) {
+        mm_free(&book);
+        return CBZ_ERR_OUT_OF_MEMORY;
+    }
+    archive->is_mobi = 1;
+    for (int i = 0; i < book.count; ++i) {
+        char name[24];
+        snprintf(name, sizeof(name), "pagina%05d", i + 1);
+        char *ncopy = cbz_strdup(name);
+        if (!ncopy) {
+            mm_free(&book);
+            return CBZ_ERR_OUT_OF_MEMORY;
+        }
+        archive->pages[i].zip_index   = book.pages[i].offset; /* offset no arquivo */
+        archive->pages[i].comp_size   = book.pages[i].size;
+        archive->pages[i].uncomp_size = book.pages[i].size;
+        archive->pages[i].filename    = ncopy;
+        archive->page_count = (uint32_t)i + 1U;
+    }
+    mm_free(&book);
     return CBZ_OK;
 }
 
@@ -1152,6 +1215,16 @@ CbzResult cbz_open(const char *filepath, CbzArchive **out_archive) {
     if (archive->stream.file_size < 22ULL) {
         cbz_close(archive);
         return CBZ_ERR_ZIP_INVALID;
+    }
+
+    if (cbz_stream_is_mobi(&archive->stream)) {
+        CbzResult mres = cbz_open_mobi(archive);
+        if (mres != CBZ_OK) {
+            cbz_close(archive);
+            return mres;
+        }
+        *out_archive = archive;
+        return CBZ_OK;
     }
 
     mz_zip_zero_struct(&archive->zip);
@@ -1607,7 +1680,14 @@ static CbzResult cbz_extract_entry_to_memory(
         return CBZ_ERR_MUTEX;
     }
 
-    mz_bool ok = mz_zip_reader_extract_to_mem(&archive->zip, entry->zip_index, buf, alloc_size, 0);
+    int ok;
+    if (archive->is_mobi) {
+        /* a imagem fica sem compressao dentro do MOBI: leitura direta por offset */
+        ok = cbz_miniz_read_callback(&archive->stream, (mz_uint64)entry->zip_index,
+                                     buf, alloc_size) == alloc_size;
+    } else {
+        ok = mz_zip_reader_extract_to_mem(&archive->zip, entry->zip_index, buf, alloc_size, 0) ? 1 : 0;
+    }
     cbz_unlock_io(archive);
 
     if (!ok) {
@@ -2864,6 +2944,7 @@ const char *cbz_result_to_string(CbzResult err) {
         case CBZ_ERR_DECODE_FAILED:   return "Falha ao decodificar imagem";
         case CBZ_ERR_UNSUPPORTED_FMT: return "Formato de imagem nao suportado";
         case CBZ_ERR_MUTEX:           return "Erro de sincronizacao (sysMutex)";
+        case CBZ_ERR_DRM:             return "Arquivo protegido por DRM";
         default:                      return "Erro desconhecido";
     }
 }

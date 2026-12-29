@@ -155,7 +155,7 @@ export function coverHTML(hash, title = '', format = '') {
   if (hash) {
     return `<img src="/api/covers/${encodeURIComponent(hash)}" alt="${esc(title)}" loading="lazy" decoding="async" />`;
   }
-  const icons = { PDF: '📄', EPUB: '📘', CBR: '📚', CBZ: '📖', IMG: '🖼️' };
+  const icons = { PDF: '📄', EPUB: '📘', MOBI: '📙', CBR: '📚', CBZ: '📖', IMG: '🖼️' };
   const ic = icons[format] || '📖';
   return `<div class="cover-placeholder"><div class="ph-icon">${ic}</div><div class="ph-title">${esc(title)}</div></div>`;
 }

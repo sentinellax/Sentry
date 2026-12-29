@@ -98,6 +98,8 @@ func DetectArchiveFormat(name string) string {
 		return "PDF"
 	case ".epub":
 		return "EPUB"
+	case ".mobi", ".prc", ".azw":
+		return "MOBI"
 	default:
 		return ""
 	}

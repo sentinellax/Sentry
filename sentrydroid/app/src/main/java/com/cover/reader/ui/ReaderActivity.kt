@@ -40,6 +40,7 @@ import com.cover.reader.model.NaturalOrderComparator
 import com.cover.reader.parser.BookParserFactory
 import com.cover.reader.parser.EpubParser
 import com.cover.reader.parser.IBookParser
+import com.cover.reader.parser.MobiParser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -285,6 +286,7 @@ class ReaderActivity : AppCompatActivity() {
             BookFormat.CBZ -> ContextCompat.getColor(this, R.color.badge_cbz)
             BookFormat.PDF -> ContextCompat.getColor(this, R.color.badge_pdf)
             BookFormat.EPUB -> ContextCompat.getColor(this, R.color.badge_epub)
+            BookFormat.MOBI -> ContextCompat.getColor(this, R.color.badge_mobi)
             BookFormat.IMG -> ContextCompat.getColor(this, R.color.badge_img)
         }
         binding.txtReaderFormatBadge.setTextColor(badgeColor)
@@ -980,9 +982,15 @@ class ReaderActivity : AppCompatActivity() {
         webtoonAdapter?.themeBgColor = colors.bg
 
         val epubP = parser as? EpubParser
-        if (epubP != null) {
-            epubP.applyStyle(cleanSize, family, colors.bg, colors.text, colors.divider, colors.secondary)
-            val newTotal = epubP.getTotalPages()
+        val mobiP = parser as? MobiParser
+        if (epubP != null || mobiP != null) {
+            val newTotal = if (epubP != null) {
+                epubP.applyStyle(cleanSize, family, colors.bg, colors.text, colors.divider, colors.secondary)
+                epubP.getTotalPages()
+            } else {
+                mobiP!!.updateAppearance(cleanSize, family, colors.bg, colors.text, colors.divider, colors.secondary)
+                mobiP.getTotalPages()
+            }
             comicBook?.totalPages = newTotal
             pagerAdapter?.totalPages = newTotal
             webtoonAdapter?.totalPages = newTotal
@@ -1194,6 +1202,13 @@ class ReaderActivity : AppCompatActivity() {
                 val curTheme = prefs.getString(AppPrefs.KEY_EPUB_THEME, "oled") ?: "oled"
                 val colors = getEpubThemeColors(curTheme)
                 createdParser.applyStyle(curSize, curFamily, colors.bg, colors.text, colors.divider, colors.secondary)
+            } else if (book.format == BookFormat.MOBI && createdParser is MobiParser) {
+                val prefs = AppPrefs.prefs(this@ReaderActivity)
+                val curSize = snapEpubFontSize(prefs.getFloat(AppPrefs.KEY_EPUB_FONT_SIZE, 33f))
+                val curFamily = prefs.getString(AppPrefs.KEY_EPUB_FONT_FAMILY, "serif") ?: "serif"
+                val curTheme = prefs.getString(AppPrefs.KEY_EPUB_THEME, "oled") ?: "oled"
+                val colors = getEpubThemeColors(curTheme)
+                createdParser.updateAppearance(curSize, curFamily, colors.bg, colors.text, colors.divider, colors.secondary)
             }
             parser = createdParser
 
@@ -1220,7 +1235,7 @@ class ReaderActivity : AppCompatActivity() {
 
                 val epubParser = createdParser as? EpubParser
                 val isMangaEpub = (book.format == BookFormat.EPUB && epubParser?.isComicOrManga == true)
-                val isTextEpub = (book.format == BookFormat.EPUB && !isMangaEpub)
+                val isTextEpub = (book.format == BookFormat.EPUB && !isMangaEpub) || book.format == BookFormat.MOBI
 
                 var epubBgColor = Color.BLACK
                 if (isTextEpub) {
@@ -1419,7 +1434,7 @@ class ReaderActivity : AppCompatActivity() {
     private fun setupCropOrFontButton() {
         val epubParser = parser as? EpubParser
         val isMangaEpub = (comicBook?.format == BookFormat.EPUB && epubParser?.isComicOrManga == true)
-        val isTextEpub = (comicBook?.format == BookFormat.EPUB && !isMangaEpub)
+        val isTextEpub = (comicBook?.format == BookFormat.EPUB && !isMangaEpub) || comicBook?.format == BookFormat.MOBI
 
         if (isTextEpub) {
             binding.iconCropMargins.setImageResource(R.drawable.ic_reader_font)

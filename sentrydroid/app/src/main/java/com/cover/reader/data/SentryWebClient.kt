@@ -69,6 +69,7 @@ object SentryWebClient {
             "CBR", "RAR" -> BookFormat.CBR
             "PDF" -> BookFormat.PDF
             "EPUB" -> BookFormat.EPUB
+            "MOBI" -> BookFormat.MOBI
             "IMG" -> BookFormat.IMG
             else -> BookFormat.CBZ
         }
@@ -409,8 +410,8 @@ object SentryWebClient {
                 val cachedPdf = downloadRawPdfToCacheSync(context, chId) ?: return null
                 PdfParser(cachedPdf)
             }
-            BookFormat.EPUB -> {
-                // O SENTRYweb serve EPUB via assets HTML/CSS (para browser); ainda não expõe /raw para EPUB.
+            BookFormat.EPUB, BookFormat.MOBI -> {
+                // O SENTRYweb serve EPUB/MOBI via assets HTML/CSS (para browser); ainda não expõe /raw.
                 null
             }
         }

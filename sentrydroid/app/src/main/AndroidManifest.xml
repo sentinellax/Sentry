@@ -76,6 +76,7 @@
                 <data android:mimeType="application/x-cbr" />
                 <data android:mimeType="application/pdf" />
                 <data android:mimeType="application/epub+zip" />
+                <data android:mimeType="application/x-mobipocket-ebook" />
             </intent-filter>
 
             <!-- Abrir por extensão quando o explorador envia application/octet-stream ou MIME genérico -->
@@ -95,6 +96,8 @@
                 <data android:pathPattern=".*\\.PDF" />
                 <data android:pathPattern=".*\\.epub" />
                 <data android:pathPattern=".*\\.EPUB" />
+                <data android:pathPattern=".*\\.mobi" />
+                <data android:pathPattern=".*\\.MOBI" />
             </intent-filter>
         </activity>
 

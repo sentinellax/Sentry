@@ -661,6 +661,20 @@ func (s *Scanner) inspectBookFile(filePath, fmtName string, info os.FileInfo, cb
 			PageCount: pageCount,
 		}}
 
+	case "MOBI":
+		pageCount := 0
+		if m, err := archive.ParseMobi(filePath); err == nil {
+			pageCount = len(m.Spine)
+		}
+		return []discoveredChapter{{
+			Title:     baseTitle,
+			FilePath:  filePath,
+			Format:    "MOBI",
+			FileSize:  size,
+			FileMtime: mtime,
+			PageCount: pageCount,
+		}}
+
 	case "PDF":
 		return []discoveredChapter{{
 			Title:     baseTitle,

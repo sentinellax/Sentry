@@ -151,6 +151,8 @@ func ReadCoverBytes(format, filePath, internalPrefix string) ([]byte, error) {
 		}
 		data, _, err := ReadEpubAsset(filePath, m.CoverHref)
 		return data, err
+	case "MOBI":
+		return ExtractMobiCover(filePath)
 	default:
 		return nil, fmt.Errorf("no server-side cover extractor for %s", format)
 	}

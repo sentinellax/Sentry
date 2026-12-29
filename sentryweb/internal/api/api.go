@@ -785,6 +785,19 @@ func (s *Server) handleChapterManifest(w http.ResponseWriter, r *http.Request, c
 		resp["epub"] = ep
 		resp["epub_base_url"] = fmt.Sprintf("/api/chapters/%s/epub/", ch.ID)
 		resp["raw_url"] = fmt.Sprintf("/api/chapters/%s/raw", ch.ID)
+	case "MOBI":
+		mb, err := archive.ParseMobi(ch.FilePath)
+		if err != nil {
+			writeErr(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+		if len(mb.Spine) != ch.PageCount {
+			_ = s.DB.UpdateChapterPageCount(ch.ID, len(mb.Spine))
+		}
+		resp["page_count"] = len(mb.Spine)
+		resp["epub"] = mb
+		resp["epub_base_url"] = fmt.Sprintf("/api/chapters/%s/epub/", ch.ID)
+		resp["raw_url"] = fmt.Sprintf("/api/chapters/%s/raw", ch.ID)
 	}
 
 	writeJSON(w, http.StatusOK, resp)
@@ -816,7 +829,7 @@ func (s *Server) handleChapterPage(w http.ResponseWriter, r *http.Request, chID 
 
 func (s *Server) handleChapterRaw(w http.ResponseWriter, r *http.Request, chID string) {
 	ch, err := s.DB.GetChapter(chID)
-	if err != nil || (ch.Format != "PDF" && ch.Format != "EPUB") {
+	if err != nil || (ch.Format != "PDF" && ch.Format != "EPUB" && ch.Format != "MOBI") {
 		http.NotFound(w, r)
 		return
 	}
@@ -831,9 +844,12 @@ func (s *Server) handleChapterRaw(w http.ResponseWriter, r *http.Request, chID s
 		http.NotFound(w, r)
 		return
 	}
-	if ch.Format == "EPUB" {
+	switch ch.Format {
+	case "EPUB":
 		w.Header().Set("Content-Type", "application/epub+zip")
-	} else {
+	case "MOBI":
+		w.Header().Set("Content-Type", "application/x-mobipocket-ebook")
+	default:
 		w.Header().Set("Content-Type", "application/pdf")
 	}
 	w.Header().Set("Cache-Control", "public, max-age=3600")
@@ -843,11 +859,17 @@ func (s *Server) handleChapterRaw(w http.ResponseWriter, r *http.Request, chID s
 
 func (s *Server) handleChapterEpubAsset(w http.ResponseWriter, r *http.Request, chID, asset string) {
 	ch, err := s.DB.GetChapter(chID)
-	if err != nil || ch.Format != "EPUB" {
+	if err != nil || (ch.Format != "EPUB" && ch.Format != "MOBI") {
 		http.NotFound(w, r)
 		return
 	}
-	data, mimeType, err := archive.ReadEpubAsset(ch.FilePath, asset)
+	var data []byte
+	var mimeType string
+	if ch.Format == "MOBI" {
+		data, mimeType, err = archive.ReadMobiAsset(ch.FilePath, asset)
+	} else {
+		data, mimeType, err = archive.ReadEpubAsset(ch.FilePath, asset)
+	}
 	if err != nil {
 		http.NotFound(w, r)
 		return

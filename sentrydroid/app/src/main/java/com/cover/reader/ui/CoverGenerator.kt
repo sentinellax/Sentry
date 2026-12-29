@@ -37,6 +37,7 @@ object CoverGenerator {
             BookFormat.CBR -> Triple(Color.parseColor("#164E63"), Color.parseColor("#041B26"), Color.parseColor("#06B6D4")) // Cyan/Blue
             BookFormat.PDF -> Triple(Color.parseColor("#78350F"), Color.parseColor("#260E04"), Color.parseColor("#F59E0B")) // Warm Amber/Bronze
             BookFormat.EPUB -> Triple(Color.parseColor("#1E3A8A"), Color.parseColor("#0B132B"), Color.parseColor("#38BDF8")) // Dark Blue
+            BookFormat.MOBI -> Triple(Color.parseColor("#7C2D12"), Color.parseColor("#1C0A04"), Color.parseColor("#F97316")) // Kindle Orange
             BookFormat.IMG -> Triple(Color.parseColor("#854D0E"), Color.parseColor("#1C1004"), Color.parseColor("#FBBF24")) // Warm Amber Gold
         }
 

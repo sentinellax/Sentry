@@ -8,6 +8,7 @@ enum class BookFormat(val extension: String, val displayName: String) {
     CBR("cbr", "CBR"),
     PDF("pdf", "PDF"),
     EPUB("epub", "EPUB"),
+    MOBI("mobi", "MOBI"),
     IMG("img", "IMG");
 
     companion object {
@@ -22,7 +23,8 @@ enum class BookFormat(val extension: String, val displayName: String) {
                         val n = child.name.lowercase(Locale.ROOT)
                         n.endsWith(".cbz") || n.endsWith(".zip") ||
                         n.endsWith(".cbr") || n.endsWith(".rar") ||
-                        n.endsWith(".pdf") || n.endsWith(".epub")
+                        n.endsWith(".pdf") || n.endsWith(".epub") ||
+                        n.endsWith(".mobi") || n.endsWith(".prc") || n.endsWith(".azw")
                     }
                 }
                 if (hasBookArchives) return null
@@ -36,6 +38,7 @@ enum class BookFormat(val extension: String, val displayName: String) {
                 name.endsWith(".cbr") || name.endsWith(".rar") -> CBR
                 name.endsWith(".pdf") -> PDF
                 name.endsWith(".epub") -> EPUB
+                name.endsWith(".mobi") || name.endsWith(".prc") || name.endsWith(".azw") -> MOBI
                 else -> null
             }
         }
