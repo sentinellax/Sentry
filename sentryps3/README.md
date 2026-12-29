@@ -86,13 +86,14 @@ python tools/convert_to_sent.py pasta_imagens/ saida.sentr --webtoon --rtl
 | Botão | Ação |
 | :--- | :--- |
 | `Analógico Esquerdo` | **Pan** (Paginado com zoom) / **Scroll Vertical Contínuo** (Webtoon) |
-| `Analógico Direito` | **Zoom suave** |
-| `R1 / L1` (ou `D-Pad Esq/Dir`) | Próxima / Anterior (respeita LTR ou Mangá RTL) |
-| `Triângulo` | Alternar direção **Ocidental (LTR)** ↔ **Mangá (RTL)** |
-| `Quadrado` | Alternar layout (`Ocidental`, `Mangá`, `Dupla 16:9`, `Webtoon`) |
-| `L3 / R3` | Resetar zoom e posição |
-| `SELECT` | Mostrar / Ocultar HUD |
-| `O` (Circle) | Fechar leitura e voltar |
+| `L2 / R2` (ou `Analógico Direito`) | **Zoom suave** |
+| `R1 / L1` (ou `D-Pad Esq/Dir`) | **Próxima / Anterior página** (respeita LTR ou Mangá RTL) |
+| `Triângulo` | **Girar / Mudar orientação da tela** (`0° / 90° / 180° / 270°`) |
+| `Quadrado` | **Alternar Ajuste (Fit)** |
+| `SELECT` | **Alternar Modo de Leitura** (`Ocidental`, `Mangá`, `Dupla 16:9`, `Webtoon`) |
+| `L3 / R3` | **Resetar zoom e posição** |
+| `X` (Cross) | **Confirmar / Abrir menu do leitor** |
+| `O` (Circle) | **Fechar leitura e voltar** |
 
 ---
 
