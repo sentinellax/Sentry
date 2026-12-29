@@ -57,6 +57,7 @@
 #define COL_BADGE_EPUB              0x10B981FFU  /* #10B981 */
 #define COL_BADGE_IMG               0xEAB308FFU  /* #EAB308 */
 #define COL_BADGE_MOBI              0xF97316FFU  /* #F97316 */
+#define COL_BADGE_SENT              0x00E5FFFFU  /* #00E5FF */
 
 /* Camadas Z explicitas (no Tiny3D 2D: Z menor fica NA FRENTE de Z maior!) */
 #define Z_BG                        100.0f

@@ -7,7 +7,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/SENTRYdroid-v1.8.9.4-00E5FF?style=for-the-badge&logo=android&logoColor=white" alt="SENTRYdroid" />
   <img src="https://img.shields.io/badge/SENTRYweb-Go%20%2B%20SQLite-00E5FF?style=for-the-badge&logo=go&logoColor=white" alt="SENTRYweb" />
-  <img src="https://img.shields.io/badge/SENTRYps3-v1.7.4-00E5FF?style=for-the-badge&logo=playstation&logoColor=white" alt="SENTRYps3" />
+  <img src="https://img.shields.io/badge/SENTRYps3-v1.7.5-00E5FF?style=for-the-badge&logo=playstation&logoColor=white" alt="SENTRYps3" />
 </p>
 
 O **Sentry** é um ecossistema completo de leitura com identidade visual **OLED Dark** (`#000000` / `#0F1115` / Ciano `#00E5FF`), sistema compartilhado de **16 conquistas** (com pop-up estilo Steam), estatísticas reais de leitura e sincronização em rede local (**LAN**).
@@ -35,7 +35,7 @@ flowchart LR
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **SENTRYdroid** | [`sentrydroid/`](./sentrydroid) | Android 5.0+ (`minSdk 21`) | Kotlin, Gradle, Coil, Junrar, AVIF | **`v1.8.9.4`** (`122`) | CBZ, CBR (RAR4/5), EPUB, MOBI, PDF, IMG, AVIF | Cliente **SENTRYweb** (streaming + sync bidirecional) |
 | **SENTRYweb** | [`sentryweb/`](./sentryweb) | Linux, Windows, ARM (Pi 3), Docker | Go (`//go:embed`), SQLite WAL, JS/CSS | **Self-Hosted** | CBZ, CBR, EPUB, MOBI, PDF (`206 Range`), IMG | Servidor central REST + **AniList / MangaDex / MAL** |
-| **SENTRYps3** | [`sentryps3/`](./sentryps3) | PlayStation 3 (CFW / HEN) | C, PSL1GHT, Tiny3D (RSX), Cell PPU/SPU | **`v1.7.4`** (`01.74`) | CBZ, ZIP, EPUB, JPG, PNG, WebP (+ MP3 de fundo) | Cliente **SENTRYweb** (HTTP) + **SMBv2/v3** + USB NTFS/exFAT |
+| **SENTRYps3** | [`sentryps3/`](./sentryps3) | PlayStation 3 (CFW / HEN) | C, PSL1GHT, Tiny3D (RSX), Cell PPU/SPU | **`v1.7.5`** (`01.75`) | **`.sent` (DXT1)**, CBZ, ZIP, EPUB, JPG, PNG, WebP (+ MP3) | Cliente **SENTRYweb** (HTTP) + **SMBv2/v3** + USB NTFS/exFAT |
 
 ---
 
@@ -140,7 +140,7 @@ Servidor web **self-hosted** escrito em **Go** (binário único com frontend emb
 
 ---
 
-## 🎮 3. SENTRYps3 (`sentryps3/`) — `v1.7.4`
+## 🎮 3. SENTRYps3 (`sentryps3/`) — `v1.7.5`
 
 > 📖 Documentação técnica completa dentro da pasta: [`sentryps3/README.md`](./sentryps3/README.md)
 
@@ -154,6 +154,8 @@ Leitor homebrew nativo de alta performance para **PlayStation 3 (CFW e HEN)** es
 * **Motor Gráfico RSX (`renderer.c`):**
   * Pool fixo de **96 MB de VRAM** (com fallback seguro para 48 MB): **6 slots × 16 MB** no modo paginado (`Ocidental`, `Mangá`, `Dupla 16:9`) ou **12 slots × 8 MB** no **Webtoon Streaming** contínuo.
   * Prefetch multi-thread na PPU (`+1`, `+2`, `-1`) e fila segura de liberação de VRAM (`rsxFree` adiado).
+* **Formato Nativo `.sent` / `.sentr` (DXT1 + Conversor PC):**
+  * Formato próprio para leitura instantânea no PS3 (`sent_loader.c/.h` + conversor [`tools/convert_to_sent.py`](./sentryps3/tools/convert_to_sent.py)): TOC `O(1)`, imagens pré-fatiadas múltiplas de 4 px e payloads **DXT1/BC1** alinhados a 128 bytes prontos para a VRAM do RSX.
 * **Decodificação & Cache (`cbz_loader.c` / `cbz_spu.c` / `sentry_data.c`):**
   * Leitura direta do Central Directory do `.cbz`/`.zip` via `miniz` (zero extração em disco), suporte a **`.epub`**, **JPEG**, **PNG** e **WebP nativo** (`libwebp`), além de auto-crop de margens.
   * Cache LRU de **64 capas na VRAM** (10 MB) + cache persistente em disco `.sntc` (`USRDIR/cache/`).

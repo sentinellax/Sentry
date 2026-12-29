@@ -23,7 +23,8 @@ typedef enum SentryFormat {
     FMT_CBR  = 2,   /* Arquitetura modular preparada */
     FMT_PDF  = 3,
     FMT_EPUB = 4,
-    FMT_MOBI = 5
+    FMT_MOBI = 5,
+    FMT_SENT = 6
 } SentryFormat;
 
 typedef enum ReadingStatus {

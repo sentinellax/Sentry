@@ -1,4 +1,4 @@
-# 🎮 SENTRYps3 (`v1.7.4` • `SFO_VER 01.74`)
+# 🎮 SENTRYps3 (`v1.7.5` • `SFO_VER 01.75`)
 
 Leitor homebrew nativo de alta performance para **PlayStation 3 (CFW e HEN)** escrito em **C** com **PSL1GHT** e **Tiny3D (RSX)**, aproveitando a arquitetura **Cell BE (PPU + SPU)** a **60 FPS** e com identidade visual **OLED Navy/Cyan** em paridade com o SENTRYdroid e SENTRYweb.
 
@@ -10,7 +10,7 @@ Leitor homebrew nativo de alta performance para **PlayStation 3 (CFW e HEN)** es
 
 ## 📚 Formatos & Recursos Suportados
 
-* **Quadrinhos / Mangás / Webtoons:** `.cbz`, `.zip`, pastas de imagens (`.jpg`, `.png`, **`.webp` nativo** via `libwebp`).
+* **Quadrinhos / Mangás / Webtoons:** **`.sent` / `.sentr`** (formato nativo ultrarrápido com texturas DXT1 pré-fatiadas), `.cbz`, `.zip`, pastas de imagens (`.jpg`, `.png`, **`.webp` nativo** via `libwebp`).
 * **E-books:** suporte a **`.epub`** integrado ao loader (`cbz_loader.c` / `main.c`).
 * **Áudio de Fundo:** player **MP3 nativo** (`sentry_audio.c` + `dr_mp3.h`) com pré-carregamento em RAM (até 16 MB) para leitura sem engasgos.
 * **Armazenamento:** HDD interno (`/dev_hdd0/`), pendrives FAT32 (`/dev_usb000/`) e suporte opcional (desligado por padrão em Ajustes) a **USB NTFS / exFAT / ext2-4** (`ps3ntfs`).
@@ -33,6 +33,23 @@ Leitor homebrew nativo de alta performance para **PlayStation 3 (CFW e HEN)** es
 
 ---
 
+## ⚡ Formato Nativo `.sent` / `.sentr` (DXT1 + Pré-Fatiado)
+
+Para leitura instantânea no PlayStation 3 (eliminando o gargalo de decodificar JPEG/PNG/WebP na CPU), o **SENTRYps3 `v1.7.5`** introduz o formato próprio **`.sent`** / **`.sentr`** (`sent_loader.c` / `sent_loader.h`):
+
+* **Header binário de 64 bytes** (`SENT`) + **TOC `O(1)`** (32 bytes por fatia física, separando página lógica de fatia).
+* **Payloads DXT1 / BC1** (blocos 4×4, 8 bytes/bloco) alinhados a 128 bytes — enviados direto para a VRAM do RSX sem decodificação pesada.
+* **Pré-fatiamento automático** múltiplo de 4 px para Webtoons contínuos sem costura.
+
+### Conversor PC (`tools/convert_to_sent.py`)
+Requer Python 3 + Pillow (`pip install pillow`):
+```bash
+python tools/convert_to_sent.py entrada.cbz saida.sent --webtoon --max-w 1280 --slice-h 1024
+python tools/convert_to_sent.py pasta_imagens/ saida.sentr --webtoon --rtl
+```
+
+---
+
 ## 🗂️ Arquitetura (`source/` e `include/`)
 
 | Módulo | Responsabilidade |
@@ -40,6 +57,7 @@ Leitor homebrew nativo de alta performance para **PlayStation 3 (CFW e HEN)** es
 | `main.c` | Loop 60 FPS, UI OLED, 5 abas, carrossel "Em Andamento", grade, Detalhes + Sinopse, Leitor (5 botões + modal MP3) e modais SENTRYweb/SMB + teclado QWERTY |
 | `renderer.c` / `renderer.h` | Engine Tiny3D 2D RSX, pool de 96 MB VRAM, Webtoon Streaming e prefetch PPU |
 | `cbz_loader.c` / `cbz_spu.c` | Leitor CBZ/ZIP/EPUB/imagens (JPEG, PNG, WebP), Natural Sort, auto-crop e aceleração SPU |
+| `sent_loader.c` / `sent_loader.h` | Leitor nativo **`.sent` / `.sentr`** (TOC `O(1)`, payloads DXT1/BC1 alinhados a 128 bytes) |
 | `sentry_data.c` / `sentry_data.h` | Biblioteca local + rede, JSON (`sentry_state.json`), 16 conquistas, cache LRU de capas + `.sntc` |
 | `sentry_audio.c` / `sentry_audio.h` | Player MP3 nativo em RAM (`libaudio` + `dr_mp3.h`) com ring buffer dedicado |
 | `sentry_extfs.c` / `sentry_extfs.h` | Leitura USB NTFS / exFAT / ext2-4 (`libntfs_ext.a` + `libfatfs.a`) |
@@ -85,6 +103,6 @@ Requer `ps3toolchain`, `PSL1GHT` e `Tiny3D` (ou container Docker `ps3dev`):
 ```bash
 cd sentryps3
 make       # Gera EBOOT.BIN
-make pkg   # Gera EBOOT.BIN, PARAM.SFO e SENTRYps3_v1.7.4.pkg
+make pkg   # Gera EBOOT.BIN, PARAM.SFO e SENTRYps3_v1.7.5.pkg
 make clean # Limpa build/
 ```

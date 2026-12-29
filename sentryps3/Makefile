@@ -14,8 +14,8 @@ include $(PSL1GHT)/ppu_rules
 # -----------------------------------------------------------------------------
 # Metadados do Aplicativo / Versionamento / PKG (XMB)
 # -----------------------------------------------------------------------------
-VERSION     := 1.7.4
-SFO_VER     := 01.74
+VERSION     := 1.7.5
+SFO_VER     := 01.75
 TARGET      := SENTRYps3
 PKG_VERSIONED := $(TARGET)_v$(VERSION).pkg
 TITLE       := SENTRYps3 v$(VERSION)

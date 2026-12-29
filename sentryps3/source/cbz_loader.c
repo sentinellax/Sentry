@@ -5,6 +5,7 @@
 
 #include "cbz_loader.h"
 #include "mobi_manga.h"
+#include "sent_loader.h"
 #include "sentry_extfs.h"
 #include "sentry_net.h"
 #include "sentry_smb.h"
@@ -305,7 +306,9 @@ struct CbzArchive {
     int            is_http_chapter;
     int            is_epub;
     int            is_mobi;
+    int            is_sent;
     int            is_rtl;
+    SentBook      *sent;
     CbzFileStream  stream;
     mz_zip_archive zip;
     int            zip_initialized;
@@ -405,16 +408,30 @@ int cbz_is_mobi_filename(const char *filename) {
             cbz_strcasecmp_ascii(dot, ".azw3") == 0);
 }
 
+int cbz_is_sent_filename(const char *filename) {
+    if (!filename || filename[0] == '\0') return 0;
+    const char *dot = strrchr(filename, '.');
+    if (!dot || dot[1] == '\0') return 0;
+    return (cbz_strcasecmp_ascii(dot, ".sent")  == 0 ||
+            cbz_strcasecmp_ascii(dot, ".sentr") == 0);
+}
+
 int cbz_is_archive_filename(const char *filename) {
     if (!filename || filename[0] == '\0') return 0;
     const char *dot = strrchr(filename, '.');
     if (!dot || dot[1] == '\0') return 0;
-    return (cbz_strcasecmp_ascii(dot, ".cbz")  == 0 ||
-            cbz_strcasecmp_ascii(dot, ".zip")  == 0 ||
-            cbz_strcasecmp_ascii(dot, ".epub") == 0 ||
-            cbz_strcasecmp_ascii(dot, ".mobi") == 0 ||
-            cbz_strcasecmp_ascii(dot, ".azw")  == 0 ||
-            cbz_strcasecmp_ascii(dot, ".azw3") == 0);
+    return (cbz_strcasecmp_ascii(dot, ".cbz")   == 0 ||
+            cbz_strcasecmp_ascii(dot, ".zip")   == 0 ||
+            cbz_strcasecmp_ascii(dot, ".epub")  == 0 ||
+            cbz_strcasecmp_ascii(dot, ".mobi")  == 0 ||
+            cbz_strcasecmp_ascii(dot, ".azw")   == 0 ||
+            cbz_strcasecmp_ascii(dot, ".azw3")  == 0 ||
+            cbz_strcasecmp_ascii(dot, ".sent")  == 0 ||
+            cbz_strcasecmp_ascii(dot, ".sentr") == 0);
+}
+
+int cbz_is_sent(const CbzArchive *archive) {
+    return archive ? archive->is_sent : 0;
 }
 
 int cbz_is_rtl(const CbzArchive *archive) {
@@ -1217,6 +1234,20 @@ CbzResult cbz_open(const char *filepath, CbzArchive **out_archive) {
         return CBZ_ERR_ZIP_INVALID;
     }
 
+    if (sent_probe_magic(cbz_mobi_read, &archive->stream)) {
+        CbzResult sres = CBZ_ERR_UNSUPPORTED_FMT;
+        archive->sent = sent_open(cbz_mobi_read, &archive->stream, archive->stream.file_size, &sres);
+        if (!archive->sent) {
+            cbz_close(archive);
+            return sres;
+        }
+        archive->is_sent    = 1;
+        archive->is_rtl     = sent_is_rtl(archive->sent);
+        archive->page_count = sent_get_logical_page_count(archive->sent);
+        *out_archive = archive;
+        return CBZ_OK;
+    }
+
     if (cbz_stream_is_mobi(&archive->stream)) {
         CbzResult mres = cbz_open_mobi(archive);
         if (mres != CBZ_OK) {
@@ -1367,6 +1398,10 @@ int cbz_scan_internal_chapters(const char *filepath, char out_prefixes[][160], i
 
 void cbz_close(CbzArchive *archive) {
     if (!archive) return;
+    if (archive->sent) {
+        sent_close(archive->sent);
+        archive->sent = NULL;
+    }
     if (archive->pages) {
         for (uint32_t i = 0U; i < archive->page_count; ++i) {
             free(archive->pages[i].filename);
@@ -2533,6 +2568,14 @@ CbzResult cbz_load_page_ex(
     memset(out_page, 0, sizeof(*out_page));
     if (page_index >= archive->page_count) return CBZ_ERR_OUT_OF_RANGE;
 
+    if (archive->is_sent && archive->sent) {
+        if (cbz_lock_io(archive) != 0) return CBZ_ERR_MUTEX;
+        CbzResult sres = sent_load_logical_page(archive->sent, cbz_mobi_read, &archive->stream,
+                                                page_index, out_page);
+        cbz_unlock_io(archive);
+        return sres;
+    }
+
     uint8_t *comp_buf  = NULL;
     size_t   comp_size = 0U;
     CbzResult res = cbz_extract_entry_to_memory(archive, page_index, &comp_buf, &comp_size);
@@ -2811,9 +2854,29 @@ CbzResult cbz_load_thumbnail(
         CbzArchive *arch = NULL;
         CbzResult res = cbz_open(filepath, &arch);
         if (res != CBZ_OK) return res;
-        res = cbz_extract_entry_to_memory(arch, 0U, &comp_buf, &comp_size);
-        cbz_close(arch);
-        if (res != CBZ_OK) return res;
+        if (arch->is_sent && arch->sent) {
+            uint64_t joff = 0ULL;
+            size_t   jsz  = 0U;
+            if (sent_get_cover_jpeg(arch->sent, &joff, &jsz) && jsz > 0U && jsz <= (4U * 1024U * 1024U)) {
+                comp_buf = (uint8_t *)malloc(jsz);
+                if (!comp_buf) { cbz_close(arch); return CBZ_ERR_OUT_OF_MEMORY; }
+                if (cbz_mobi_read(&arch->stream, joff, comp_buf, jsz) != jsz) {
+                    free(comp_buf);
+                    cbz_close(arch);
+                    return CBZ_ERR_IO_READ;
+                }
+                comp_size = jsz;
+                cbz_close(arch);
+            } else {
+                res = sent_load_cover_thumbnail(arch->sent, cbz_mobi_read, &arch->stream, max_w, max_h, out_slice);
+                cbz_close(arch);
+                return res;
+            }
+        } else {
+            res = cbz_extract_entry_to_memory(arch, 0U, &comp_buf, &comp_size);
+            cbz_close(arch);
+            if (res != CBZ_OK) return res;
+        }
     }
 
     uint8_t *raw     = NULL;

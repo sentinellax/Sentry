@@ -38,7 +38,8 @@ typedef enum CbzPageLayout {
 
 typedef enum CbzPixelFormat {
     CBZ_PIXEL_FMT_RSX_ARGB8888 = 0,
-    CBZ_PIXEL_FMT_RGBA8888     = 1
+    CBZ_PIXEL_FMT_RGBA8888     = 1,
+    CBZ_PIXEL_FMT_DXT1         = 2
 } CbzPixelFormat;
 
 typedef struct CbzPageEntry {
@@ -121,7 +122,9 @@ int         cbz_is_supported_image_name(const char *filename);
 int         cbz_is_archive_filename(const char *filename);
 int         cbz_is_epub_filename(const char *filename);
 int         cbz_is_mobi_filename(const char *filename);
+int         cbz_is_sent_filename(const char *filename);
 int         cbz_is_rtl(const CbzArchive *archive);
+int         cbz_is_sent(const CbzArchive *archive);
 int         cbz_scan_internal_chapters(const char *filepath, char out_prefixes[][160], int max_chapters);
 const char *cbz_result_to_string(CbzResult err);
 

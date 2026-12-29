@@ -32,17 +32,21 @@
 #define READER_VRAM_FALLBACK_BYTES  (48U * 1024U * 1024U)
 #define PAGED_SLOT_STRIDE_BYTES     (16U * 1024U * 1024U)
 #define WEBTOON_VRAM_SLOTS          12U
+#define WEBTOON_VRAM_MAX_SLOTS      48U
 #define WEBTOON_SLOT_STRIDE_BYTES   (8U  * 1024U * 1024U)
+#define SENT_SLOT_STRIDE_BYTES      (2U  * 1024U * 1024U)
+#define TINY3D_TEX_FORMAT_DXT1      ((text_format)0x0600)
 
 typedef struct VramTexture {
-    void    *vram_ptr;
-    u32      rsx_offset;
-    uint32_t width;
-    uint32_t height;
-    uint32_t stride;
-    size_t   size_bytes;
-    int      loaded;
-    int      pool_slot;     /* Indice do slot fisico no pool Webtoon (0..5) ou -1 */
+    void          *vram_ptr;
+    u32            rsx_offset;
+    uint32_t       width;
+    uint32_t       height;
+    uint32_t       stride;
+    size_t         size_bytes;
+    CbzPixelFormat pix_fmt;
+    int            loaded;
+    int            pool_slot;     /* Indice do slot fisico no pool Webtoon ou -1 */
 } VramTexture;
 
 typedef struct RingPageSlot {
@@ -108,7 +112,8 @@ typedef struct RendererState {
     /* Esteira Continua Webtoon (Scroll Infinito Real: faixa atual + proxima coladas!) */
     WebtoonStrip      wt_cur;
     WebtoonStrip      wt_next;
-    WebtoonPoolSlot   wt_pool[WEBTOON_VRAM_SLOTS];
+    WebtoonPoolSlot   wt_pool[WEBTOON_VRAM_MAX_SLOTS];
+    uint32_t          wt_slot_stride;
     int               wt_next_pool_slot;
     uint32_t          wt_vram_loaded_count;
 
@@ -252,6 +257,7 @@ static int ring_store_decoded_paged(CbzDecodedPage *decoded) {
     g_r.ring[slot].tex.height     = sl->height;
     g_r.ring[slot].tex.stride     = sl->stride;
     g_r.ring[slot].tex.size_bytes = sl->data_size;
+    g_r.ring[slot].tex.pix_fmt    = decoded->pixel_format;
     g_r.ring[slot].tex.loaded     = 1;
     g_r.ring[slot].tex.pool_slot  = slot;
 
@@ -267,7 +273,7 @@ static void wt_strip_release_slice(WebtoonStrip *st, uint32_t slice_idx) {
     if (!st || !st->valid || !st->vram_slices || slice_idx >= st->decoded.slice_count) return;
     VramTexture *vt = &st->vram_slices[slice_idx];
     if (!vt->loaded) return;
-    if (vt->pool_slot >= 0 && vt->pool_slot < (int)WEBTOON_VRAM_SLOTS) {
+    if (vt->pool_slot >= 0 && vt->pool_slot < (int)WEBTOON_VRAM_MAX_SLOTS) {
         g_r.wt_pool[vt->pool_slot].used = 0;
     }
     memset(vt, 0, sizeof(*vt));
@@ -292,9 +298,10 @@ static int wt_strip_upload_slice(WebtoonStrip *st, uint32_t slice_idx) {
     if (st->vram_slices[slice_idx].loaded) return 0;
 
     const CbzImageSlice *sl = &st->decoded.slices[slice_idx];
-    if (!sl->pixels || sl->data_size == 0U || sl->data_size > WEBTOON_SLOT_STRIDE_BYTES) return -1;
+    uint32_t slot_stride = g_r.wt_slot_stride ? g_r.wt_slot_stride : WEBTOON_SLOT_STRIDE_BYTES;
+    if (!sl->pixels || sl->data_size == 0U || sl->data_size > slot_stride) return -1;
 
-    /* Round-robin nos 12 slots VRAM: nunca sobrescreve fatia sendo desenhada pelo RSX */
+    /* Round-robin nos slots VRAM: nunca sobrescreve fatia sendo desenhada pelo RSX */
     int wt_lim = g_r.wt_slots ? (int)g_r.wt_slots : (int)WEBTOON_VRAM_SLOTS;
     int free_slot = -1;
     for (int k = 0; k < wt_lim; ++k) {
@@ -307,7 +314,7 @@ static int wt_strip_upload_slice(WebtoonStrip *st, uint32_t slice_idx) {
     }
     if (free_slot < 0) return -1;
 
-    void *dst_vram = g_r.vram_pool + ((size_t)free_slot * WEBTOON_SLOT_STRIDE_BYTES);
+    void *dst_vram = g_r.vram_pool + ((size_t)free_slot * slot_stride);
     memcpy(dst_vram, sl->pixels, sl->data_size);
 
     VramTexture *vt = &st->vram_slices[slice_idx];
@@ -317,6 +324,7 @@ static int wt_strip_upload_slice(WebtoonStrip *st, uint32_t slice_idx) {
     vt->height     = sl->height;
     vt->stride     = sl->stride;
     vt->size_bytes = sl->data_size;
+    vt->pix_fmt    = st->decoded.pixel_format;
     vt->loaded     = 1;
     vt->pool_slot  = free_slot;
 
@@ -574,6 +582,13 @@ static void clamp_paged_camera(void) {
 
 static float wt_compute_draw_w(void) {
     float base_ratio = (g_r.fit_mode == FIT_MODE_WIDTH) ? 0.96f : 0.72f;
+    if (g_r.rotation_deg == 90) {
+        float target_h = RENDERER_VIRTUAL_H * ((g_r.fit_mode == FIT_MODE_WIDTH) ? 0.98f : 0.86f) * g_r.zoom;
+        if (target_h > RENDERER_VIRTUAL_H * RENDERER_ZOOM_MAX) {
+            target_h = RENDERER_VIRTUAL_H * RENDERER_ZOOM_MAX;
+        }
+        return target_h;
+    }
     float target_w = RENDERER_VIRTUAL_W * base_ratio * g_r.zoom;
     if (target_w > RENDERER_VIRTUAL_W * RENDERER_ZOOM_MAX) {
         target_w = RENDERER_VIRTUAL_W * RENDERER_ZOOM_MAX;
@@ -583,6 +598,9 @@ static float wt_compute_draw_w(void) {
 
 static float wt_strip_scale_y(const CbzDecodedPage *p, float draw_w) {
     if (!p || p->total_width == 0U) return 1.0f;
+    if (g_r.rotation_deg == 90) {
+        return (draw_w / (float)p->total_width) / g_r.aspect_x_corr;
+    }
     return (draw_w * g_r.aspect_x_corr) / (float)p->total_width;
 }
 
@@ -638,7 +656,8 @@ static void clamp_webtoon_camera(void) {
         }
     }
 
-    float max_scroll = cur_h - (RENDERER_VIRTUAL_H / cur_sy);
+    float view_len = (g_r.rotation_deg == 90) ? RENDERER_VIRTUAL_W : RENDERER_VIRTUAL_H;
+    float max_scroll = cur_h - (view_len / cur_sy);
     if (max_scroll < 0.0f) max_scroll = 0.0f;
     g_r.webtoon_max_scroll_y = has_next_glued ? cur_h : max_scroll;
 
@@ -650,9 +669,11 @@ static void clamp_webtoon_camera(void) {
         g_r.webtoon_scroll_vel = 0.0f;
     }
 
-    float max_x = (draw_w > RENDERER_VIRTUAL_W) ? ((draw_w - RENDERER_VIRTUAL_W) * 0.5f) : 0.0f;
-    if (g_r.pan_x >  max_x) g_r.pan_x =  max_x;
-    if (g_r.pan_x < -max_x) g_r.pan_x = -max_x;
+    float max_trans = (g_r.rotation_deg == 90)
+                    ? ((draw_w > RENDERER_VIRTUAL_H) ? ((draw_w - RENDERER_VIRTUAL_H) * 0.5f) : 0.0f)
+                    : ((draw_w > RENDERER_VIRTUAL_W) ? ((draw_w - RENDERER_VIRTUAL_W) * 0.5f) : 0.0f);
+    if (g_r.pan_x >  max_trans) g_r.pan_x =  max_trans;
+    if (g_r.pan_x < -max_trans) g_r.pan_x = -max_trans;
 }
 
 /* ============================================================================
@@ -768,6 +789,16 @@ CbzResult renderer_attach_archive(CbzArchive *archive, uint32_t start_page, Read
 
     g_r.archive   = archive;
     g_r.read_mode = mode;
+    uint32_t pool_bytes = (g_r.ring_slots >= RENDERER_RING_SLOTS) ? READER_VRAM_POOL_BYTES : READER_VRAM_FALLBACK_BYTES;
+    if (cbz_is_sent(archive)) {
+        g_r.wt_slot_stride = SENT_SLOT_STRIDE_BYTES;
+        g_r.wt_slots = pool_bytes / SENT_SLOT_STRIDE_BYTES;
+        if (g_r.wt_slots > WEBTOON_VRAM_MAX_SLOTS) g_r.wt_slots = WEBTOON_VRAM_MAX_SLOTS;
+    } else {
+        g_r.wt_slot_stride = WEBTOON_SLOT_STRIDE_BYTES;
+        g_r.wt_slots = pool_bytes / WEBTOON_SLOT_STRIDE_BYTES;
+        if (g_r.wt_slots > WEBTOON_VRAM_SLOTS) g_r.wt_slots = WEBTOON_VRAM_SLOTS;
+    }
     return renderer_goto_page(start_page);
 }
 
@@ -926,7 +957,7 @@ void renderer_toggle_fit_mode(void) {
 }
 
 void renderer_cycle_rotation(void) {
-    g_r.rotation_deg = (g_r.rotation_deg + 90) % 360;
+    g_r.rotation_deg = (g_r.rotation_deg == 0) ? 90 : 0;
     g_r.pan_x = g_r.pan_y = 0.0f;
     if (g_r.wt_cur.valid) clamp_webtoon_camera();
     else clamp_paged_camera();
@@ -981,16 +1012,17 @@ void renderer_update_camera(float pan_x, float pan_y, float zoom_in, float dt) {
  * Primitivas 2D Tiny3D com Z Explicito
  * ============================================================================ */
 static void renderer_draw_vram_tex_rot_z(
-    uint32_t rsx_offset,
-    uint32_t tex_w,
-    uint32_t tex_h,
-    uint32_t tex_stride,
-    float    x,
-    float    y,
-    float    w,
-    float    h,
-    float    z,
-    int      rot_deg
+    uint32_t       rsx_offset,
+    uint32_t       tex_w,
+    uint32_t       tex_h,
+    uint32_t       tex_stride,
+    float          x,
+    float          y,
+    float          w,
+    float          h,
+    float          z,
+    int            rot_deg,
+    CbzPixelFormat pix_fmt
 ) {
     if (tex_w == 0U || tex_h == 0U) return;
     static const float uv[4][4][2] = {
@@ -1000,8 +1032,9 @@ static void renderer_draw_vram_tex_rot_z(
         { {1.0f, 0.0f}, {1.0f, 1.0f}, {0.0f, 1.0f}, {0.0f, 0.0f} }  /* 270 */
     };
     int ri = (rot_deg / 90) & 3;
+    text_format tfmt = (pix_fmt == CBZ_PIXEL_FMT_DXT1) ? TINY3D_TEX_FORMAT_DXT1 : TINY3D_TEX_FORMAT_A8R8G8B8;
     tiny3d_SetTextureWrap(0, rsx_offset, tex_w, tex_h, tex_stride,
-                          TINY3D_TEX_FORMAT_A8R8G8B8, TEXTWRAP_CLAMP, TEXTWRAP_CLAMP, 1);
+                          tfmt, TEXTWRAP_CLAMP, TEXTWRAP_CLAMP, 1);
     tiny3d_SetPolygon(TINY3D_QUADS);
         tiny3d_VertexPos(x,     y,     z); tiny3d_VertexColor(0xFFFFFFFF); tiny3d_VertexTexture(uv[ri][0][0], uv[ri][0][1]);
         tiny3d_VertexPos(x + w, y,     z); tiny3d_VertexColor(0xFFFFFFFF); tiny3d_VertexTexture(uv[ri][1][0], uv[ri][1][1]);
@@ -1021,7 +1054,7 @@ void renderer_draw_vram_tex_z(
     float    h,
     float    z
 ) {
-    renderer_draw_vram_tex_rot_z(rsx_offset, tex_w, tex_h, tex_stride, x, y, w, h, z, 0);
+    renderer_draw_vram_tex_rot_z(rsx_offset, tex_w, tex_h, tex_stride, x, y, w, h, z, 0, CBZ_PIXEL_FMT_RSX_ARGB8888);
 }
 
 void renderer_draw_rect_z(float x, float y, float w, float h, float z, uint32_t color_rgba) {
@@ -1042,8 +1075,9 @@ void renderer_draw_border_z(float x, float y, float w, float h, float t, float z
 
 static void wt_strip_manage_vram(WebtoonStrip *st, float strip_top_y, float sy, int release_only) {
     if (!st || !st->valid || !st->vram_slices) return;
+    const float view_len = (g_r.rotation_deg == 90) ? RENDERER_VIRTUAL_W : RENDERER_VIRTUAL_H;
     const float keep_top = -640.0f;
-    const float keep_bot = RENDERER_VIRTUAL_H + 860.0f;
+    const float keep_bot = view_len + 860.0f;
 
     for (uint32_t i = 0U; i < st->decoded.slice_count; ++i) {
         const CbzImageSlice *s = &st->decoded.slices[i];
@@ -1064,24 +1098,22 @@ static void wt_strip_manage_vram(WebtoonStrip *st, float strip_top_y, float sy, 
 
 static void wt_strip_draw_visible(const WebtoonStrip *st, float draw_x, float draw_w, float strip_top_y, float sy) {
     if (!st || !st->valid || !st->vram_slices) return;
+    float view_len = (g_r.rotation_deg == 90) ? RENDERER_VIRTUAL_W : RENDERER_VIRTUAL_H;
     for (uint32_t i = 0U; i < st->decoded.slice_count; ++i) {
         const CbzImageSlice *s  = &st->decoded.slices[i];
         const VramTexture   *vt = &st->vram_slices[i];
         if (!vt->loaded) continue;
         float s_top = strip_top_y + ((float)s->y_offset * sy);
         float s_h   = (float)s->height * sy;
-        if (s_top + s_h < -2.0f || s_top > RENDERER_VIRTUAL_H + 2.0f) continue;
-        if (g_r.rotation_deg == 90 || g_r.rotation_deg == 270) {
-            float rx = (s_top / RENDERER_VIRTUAL_H) * RENDERER_VIRTUAL_W;
-            float rw = (s_h   / RENDERER_VIRTUAL_H) * RENDERER_VIRTUAL_W;
-            float ry = (draw_x / RENDERER_VIRTUAL_W) * RENDERER_VIRTUAL_H;
-            float rh = (draw_w / RENDERER_VIRTUAL_W) * RENDERER_VIRTUAL_H;
-            if (g_r.rotation_deg == 90) rx = RENDERER_VIRTUAL_W - (rx + rw);
+        if (s_top + s_h < -2.0f || s_top > view_len + 2.0f) continue;
+        if (g_r.rotation_deg == 90) {
+            float rx = RENDERER_VIRTUAL_W - (s_top + s_h);
+            float ry = ((RENDERER_VIRTUAL_H - draw_w) * 0.5f) + g_r.pan_x;
             renderer_draw_vram_tex_rot_z(vt->rsx_offset, vt->width, vt->height, vt->stride,
-                                         rx, ry, rw, rh, Z_COVER, g_r.rotation_deg);
+                                         rx, ry, s_h, draw_w, Z_COVER, 90, vt->pix_fmt);
         } else {
             renderer_draw_vram_tex_rot_z(vt->rsx_offset, vt->width, vt->height, vt->stride,
-                                         draw_x, s_top, draw_w, s_h, Z_COVER, g_r.rotation_deg);
+                                         draw_x, s_top, draw_w, s_h, Z_COVER, 0, vt->pix_fmt);
         }
     }
 }
@@ -1092,6 +1124,7 @@ static void draw_webtoon_streaming(void) {
     float draw_w = 0.0f;
     float cur_sy = compute_webtoon_scale_y(&draw_w);
     float draw_x = ((RENDERER_VIRTUAL_W - draw_w) * 0.5f) + g_r.pan_x;
+    float view_len = (g_r.rotation_deg == 90) ? RENDERER_VIRTUAL_W : RENDERER_VIRTUAL_H;
 
     float cur_top_y = -g_r.webtoon_scroll_y * cur_sy;
     float cur_bot_y = cur_top_y + ((float)g_r.wt_cur.decoded.total_height * cur_sy);
@@ -1111,7 +1144,7 @@ static void draw_webtoon_streaming(void) {
 
     /* 3. Desenha faixa atual + proxima faixa colada pixel a pixel (Scroll Infinito Real!) */
     wt_strip_draw_visible(&g_r.wt_cur, draw_x, draw_w, cur_top_y, cur_sy);
-    if (has_next && cur_bot_y < RENDERER_VIRTUAL_H + 2.0f) {
+    if (has_next && cur_bot_y < view_len + 2.0f) {
         wt_strip_draw_visible(&g_r.wt_next, draw_x, draw_w, cur_bot_y, next_sy);
     }
 }
@@ -1181,7 +1214,7 @@ void renderer_draw_current_page(void) {
         float dx = ((RENDERER_VIRTUAL_W - dw) * 0.5f) + g_r.pan_x;
         float dy = ((RENDERER_VIRTUAL_H - dh) * 0.5f) + g_r.pan_y;
         renderer_draw_vram_tex_rot_z(slot->tex.rsx_offset, slot->tex.width, slot->tex.height, slot->tex.stride,
-                                     dx, dy, dw, dh, Z_COVER, g_r.rotation_deg);
+                                     dx, dy, dw, dh, Z_COVER, g_r.rotation_deg, slot->tex.pix_fmt);
     }
 
     if (g_r.dimmer_alpha > 0.01f) {

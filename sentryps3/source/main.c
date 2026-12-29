@@ -609,6 +609,7 @@ static void close_reader_and_save(void) {
         }
         double elapsed = now_seconds() - g_rd_sess_start;
         if (elapsed >= 1.0) sentry_record_session(&g_store, (uint64_t)(elapsed * 1000.0));
+        else sentry_store_save_json(&g_store);
         renderer_detach_archive();
         cbz_close(g_open_arch);
         g_open_arch = NULL;
@@ -2562,6 +2563,7 @@ int main(int argc, const char *argv[]) {
                                      : (g_fmt_filter == FMT_CBZ) ? FMT_IMG
                                      : (g_fmt_filter == FMT_IMG) ? FMT_EPUB
                                      : (g_fmt_filter == FMT_EPUB) ? FMT_MOBI
+                                     : (g_fmt_filter == FMT_MOBI) ? FMT_SENT
                                      : -1;
                         rebuild_shelf_list();
                     } else if (in.pressed & P_SELECT) {

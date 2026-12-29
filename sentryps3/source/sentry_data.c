@@ -470,6 +470,7 @@ const char *sentry_format_name(SentryFormat fmt) {
         case FMT_PDF:  return "PDF";
         case FMT_EPUB: return "EPUB";
         case FMT_MOBI: return "MOBI";
+        case FMT_SENT: return "SENT";
         default:       return "CBZ";
     }
 }
@@ -482,11 +483,13 @@ uint32_t sentry_format_color(SentryFormat fmt) {
         case FMT_PDF:  return COL_BADGE_PDF;
         case FMT_EPUB: return COL_BADGE_EPUB;
         case FMT_MOBI: return COL_BADGE_MOBI;
+        case FMT_SENT: return COL_BADGE_SENT;
         default:       return COL_BADGE_CBZ;
     }
 }
 
 static SentryFormat archive_format_from_name(const char *name) {
+    if (cbz_is_sent_filename(name)) return FMT_SENT;
     if (cbz_is_mobi_filename(name)) return FMT_MOBI;
     if (cbz_is_epub_filename(name)) return FMT_EPUB;
     return FMT_CBZ;
@@ -1115,6 +1118,7 @@ static SentryFormat parse_sentryweb_format(const char *fmt) {
     if (strcmp(fmt, "PDF") == 0)  return FMT_PDF;
     if (strcmp(fmt, "EPUB") == 0) return FMT_EPUB;
     if (strcmp(fmt, "MOBI") == 0 || strcmp(fmt, "AZW3") == 0) return FMT_MOBI;
+    if (strcmp(fmt, "SENT") == 0 || strcmp(fmt, "SENTR") == 0) return FMT_SENT;
     if (strcmp(fmt, "IMG") == 0)  return FMT_IMG;
     return FMT_CBZ;
 }
@@ -1975,6 +1979,11 @@ void sentry_record_page_progress(
     }
 
     sentry_recompute_achievements(st, 1);
+
+    /* Salva progresso local em disco ao concluir capitulo ou a cada 5 paginas viradas */
+    if ((!was_ch_done && ch->is_finished) || (pages_turned_delta > 0 && (current_page % 5U) == 0U)) {
+        sentry_store_save_json(st);
+    }
 
     /* Sincroniza progresso de volta para o servidor SENTRYweb (Pi 3) ao fechar,
      * concluir capitulo ou a cada 3 paginas viradas (sem travar 60 FPS!) */
