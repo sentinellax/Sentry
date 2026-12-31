@@ -91,6 +91,10 @@ const CbzPageEntry *cbz_get_page_entry(const CbzArchive *archive, uint32_t page_
 void cbz_set_auto_crop(int enabled);
 int  cbz_get_auto_crop(void);
 
+/* Ativa/desativa compressao DXT1 em tempo real (SPU + fallback PPU) para economizar VRAM */
+void cbz_set_dxt1_compress(int enabled);
+int  cbz_get_dxt1_compress(void);
+
 CbzResult cbz_load_page(
     CbzArchive     *archive,
     uint32_t        page_index,

@@ -1647,7 +1647,7 @@ static void draw_settings_tab(void) {
     ui_gfx_draw_rounded_rect_z(16.0f, 84.0f, 816.0f, 380.0f, 14.0f, Z_CARD, COL_OLED_CARD);
     ui_gfx_draw_rounded_outline_z(16.0f, 84.0f, 816.0f, 380.0f, 14.0f, Z_CARD_BORDER, COL_OLED_BORDER);
 
-    const char *labels[16] = {
+    const char *labels[17] = {
         tr(STR_SET_LANG),
         tr(STR_SET_AUTO_ADV),
         tr(STR_SET_MODE),
@@ -1661,24 +1661,25 @@ static void draw_settings_tab(void) {
         tr(STR_SET_SMB),
         tr(STR_SET_MUSIC),
         tr(STR_SET_NTFS),
+        tr(STR_SET_SPU_DXT1),
         tr(STR_SET_RESCAN),
         tr(STR_SET_CLEARCACHE),
         tr(STR_SET_EXIT)
     };
-    static const UiIconId sicons[16] = {
+    static const UiIconId sicons[17] = {
         UI_ICON_BOOK, UI_ICON_PLAY, UI_ICON_BOOK, UI_ICON_EYE, UI_ICON_GAMEPAD, UI_ICON_TROPHY, UI_ICON_EYE, UI_ICON_BOOK,
         UI_ICON_SHIELD, UI_ICON_SHIELD, UI_ICON_FOLDER,
-        UI_ICON_PLAY, UI_ICON_FOLDER, UI_ICON_SORT, UI_ICON_GEAR, UI_ICON_GEAR
+        UI_ICON_PLAY, UI_ICON_FOLDER, UI_ICON_GEAR, UI_ICON_SORT, UI_ICON_GEAR, UI_ICON_GEAR
     };
-    static const char *cat_tags[16] = {
+    static const char *cat_tags[17] = {
         "GERAL", "LEITOR", "LEITOR", "LEITOR", "GERAL", "GERAL", "GERAL", "BIBLIO",
         "REDE",  "REDE",   "REDE",
-        "MIDIA", "USB",    "SIST.",  "SIST.",  "SIST."
+        "MIDIA", "USB",    "SPU",    "SIST.",  "SIST.",  "SIST."
     };
-    static const uint32_t cat_cols[16] = {
+    static const uint32_t cat_cols[17] = {
         COL_CYAN_ACCENT, COL_STATUS_PLAN, COL_STATUS_PLAN, COL_STATUS_PLAN, COL_CYAN_ACCENT, COL_CYAN_ACCENT, COL_CYAN_ACCENT, COL_CYAN_ACCENT,
         COL_STATUS_DONE, COL_STATUS_DONE, COL_STATUS_DONE,
-        0xA855F7FFU,     COL_STATUS_DONE, COL_TEXT_SECONDARY, COL_TEXT_SECONDARY, 0xEF4444FFU
+        0xA855F7FFU,     COL_STATUS_DONE, COL_CYAN_ACCENT, COL_TEXT_SECONDARY, COL_TEXT_SECONDARY, 0xEF4444FFU
     };
     const char *mnames[4] = {
         tr(STR_MODE_WESTERN), tr(STR_MODE_MANGA), tr(STR_MODE_DOUBLE), tr(STR_MODE_WEBTOON)
@@ -1686,7 +1687,7 @@ static void draw_settings_tab(void) {
 
     const int set_vis = 7;
     int end_i = g_set_top + set_vis;
-    if (end_i > 16) end_i = 16;
+    if (end_i > 17) end_i = 17;
 
     /* 3 Secoes visuais dentro do card de Ajustes (padrao SENTRYweb/SENTRYdroid) */
     const char *sec_titles[3] = {
@@ -1802,7 +1803,9 @@ static void draw_settings_tab(void) {
             ui_font_draw_centered_box_z(542.0f, ry + 5.0f, 190.0f, 24.0f, Z_TEXT, 11,
                                         g_store.settings.ntfs_enabled ? COL_STATUS_DONE : COL_TEXT_SECONDARY, nstat);
             draw_toggle_switch(742.0f, ry + 6.0f, Z_TEXT, g_store.settings.ntfs_enabled);
-        } else if (i == 15) {
+        } else if (i == 13) {
+            draw_toggle_switch(742.0f, ry + 6.0f, Z_TEXT, g_store.settings.spu_dxt1_enabled);
+        } else if (i == 16) {
             ui_gfx_draw_pill_z(668.0f, ry + 5.0f, 120.0f, 24.0f, Z_TEXT + 0.2f,
                                sel ? 0xEF4444FFU : COL_OLED_CARD, 0xEF4444FFU);
             ui_font_draw_centered_box_z(668.0f, ry + 5.0f, 120.0f, 24.0f, Z_TEXT, 12,
@@ -1818,8 +1821,8 @@ static void draw_settings_tab(void) {
     /* Barra de Rolagem Vertical Ciano na direita do card de Ajustes */
     const float sb_x = 812.0f, sb_y = 123.0f, sb_h = 294.0f;
     ui_gfx_draw_pill_z(sb_x, sb_y, 6.0f, sb_h, Z_BADGE, COL_PROGRESS_TRACK, 0x00000000U);
-    float thumb_h = sb_h * ((float)set_vis / 16.0f);
-    float thumb_y = sb_y + ((sb_h - thumb_h) * ((float)g_set_top / (float)(16 - set_vis)));
+    float thumb_h = sb_h * ((float)set_vis / 17.0f);
+    float thumb_y = sb_y + ((sb_h - thumb_h) * ((float)g_set_top / (float)(17 - set_vis)));
     ui_gfx_draw_pill_z(sb_x, thumb_y, 6.0f, thumb_h, Z_TEXT, COL_CYAN_ACCENT, 0x00000000U);
 
     /* Faixa Inferior Contextual + Aviso Claro de Mais Opcoes Acima / Abaixo */
@@ -1833,18 +1836,19 @@ static void draw_settings_tab(void) {
     else if (g_set_sel == 10) row_tip = "X: Configurar IP/Pasta/Login SMB  ·  Quad: Ligar/Desligar";
     else if (g_set_sel == 11) row_tip = "X/Quad: Ligar/Desligar  ·  Esq/Dir: Volume  ·  Pasta MP3: Explorar (START)";
     else if (g_set_sel == 12) row_tip = "X/Quad: Ativar leitura de HDs externos NTFS / exFAT";
-    else if (g_set_sel == 15) row_tip = tr(STR_SET_EXIT_TIP);
+    else if (g_set_sel == 13) row_tip = tr(STR_SET_SPU_DXT1_TIP);
+    else if (g_set_sel == 16) row_tip = tr(STR_SET_EXIT_TIP);
     ui_font_draw_fit_vcentered_z(30.0f, 430.0f, 520.0f, 24.0f, Z_TEXT, 11, COL_TEXT_SECONDARY, row_tip);
 
     char scroll_cue[64];
-    int has_more_below = (g_set_top + set_vis < 16);
+    int has_more_below = (g_set_top + set_vis < 17);
     int has_more_above = (g_set_top > 0);
     if (has_more_below) {
-        snprintf(scroll_cue, sizeof(scroll_cue), "v  Mais %d opcoes abaixo (%d/16)", 16 - (g_set_top + set_vis), g_set_sel + 1);
+        snprintf(scroll_cue, sizeof(scroll_cue), "v  Mais %d opcoes abaixo (%d/17)", 17 - (g_set_top + set_vis), g_set_sel + 1);
     } else if (has_more_above) {
-        snprintf(scroll_cue, sizeof(scroll_cue), "^  Mais opcoes acima (%d/16)", g_set_sel + 1);
+        snprintf(scroll_cue, sizeof(scroll_cue), "^  Mais opcoes acima (%d/17)", g_set_sel + 1);
     } else {
-        snprintf(scroll_cue, sizeof(scroll_cue), "%d / 16", g_set_sel + 1);
+        snprintf(scroll_cue, sizeof(scroll_cue), "%d / 17", g_set_sel + 1);
     }
     ui_gfx_draw_pill_z(562.0f, 430.0f, 240.0f, 24.0f, Z_BADGE,
                        has_more_below ? 0x00E5FF22U : COL_OLED_SURFACE,
@@ -2390,6 +2394,8 @@ int main(int argc, const char *argv[]) {
     }
     sentry_audio_set_volume(g_store.settings.music_volume);
     sentry_audio_set_enabled(g_store.settings.music_enabled);
+    cbz_set_auto_crop(g_store.settings.auto_crop_enabled);
+    cbz_set_dxt1_compress(g_store.settings.spu_dxt1_enabled);
     boot_log_step("7:store_init_ok", 0);
 
     sentry_store_scan_library(&g_store);
@@ -2919,8 +2925,8 @@ int main(int argc, const char *argv[]) {
                                        : "SMB salvo, mas share nao respondeu agora.");
                         }
                     } else {
-                        if (in.pressed & P_UP)   g_set_sel = (g_set_sel + 15) % 16;
-                        if (in.pressed & P_DOWN) g_set_sel = (g_set_sel + 1) % 16;
+                        if (in.pressed & P_UP)   g_set_sel = (g_set_sel + 16) % 17;
+                        if (in.pressed & P_DOWN) g_set_sel = (g_set_sel + 1) % 17;
                         if (g_set_sel < g_set_top) g_set_top = g_set_sel;
                         if (g_set_sel >= g_set_top + 7) g_set_top = g_set_sel - 6;
 
@@ -2985,6 +2991,11 @@ int main(int argc, const char *argv[]) {
                                 rebuild_shelf_list();
                                 explore_load_root();
                                 show_toast(g_store.settings.ntfs_enabled ? "USB NTFS/exFAT ON" : "USB NTFS/exFAT OFF");
+                            } else if (g_set_sel == 13) {
+                                g_store.settings.spu_dxt1_enabled = !g_store.settings.spu_dxt1_enabled;
+                                cbz_set_dxt1_compress(g_store.settings.spu_dxt1_enabled);
+                                sentry_store_save_json(&g_store);
+                                show_toast(g_store.settings.spu_dxt1_enabled ? "DXT1 SPU ON (8x VRAM)" : "DXT1 SPU OFF (ARGB)");
                             }
                         }
                         if (in.pressed & P_CROSS) {
@@ -3051,16 +3062,20 @@ int main(int argc, const char *argv[]) {
                                 explore_load_root();
                                 show_toast(g_store.settings.ntfs_enabled ? "USB NTFS/exFAT ON" : "USB NTFS/exFAT OFF");
                             } else if (g_set_sel == 13) {
+                                g_store.settings.spu_dxt1_enabled = !g_store.settings.spu_dxt1_enabled;
+                                cbz_set_dxt1_compress(g_store.settings.spu_dxt1_enabled);
+                                show_toast(g_store.settings.spu_dxt1_enabled ? "DXT1 SPU ON (8x VRAM)" : "DXT1 SPU OFF (ARGB)");
+                            } else if (g_set_sel == 14) {
                                 sentry_store_scan_library(&g_store);
                                 rebuild_shelf_list();
                                 explore_load_root();
                                 show_toast("OK!");
-                            } else if (g_set_sel == 14) {
+                            } else if (g_set_sel == 15) {
                                 int rem = sentry_cover_clear_disk_cache(&g_store);
                                 char cmsg[96];
                                 snprintf(cmsg, sizeof(cmsg), "Cache OK (%d)", rem);
                                 show_toast(cmsg);
-                            } else if (g_set_sel == 15) {
+                            } else if (g_set_sel == 16) {
                                 g_exit_modal_open = 1;
                                 g_exit_btn = 0;
                             }

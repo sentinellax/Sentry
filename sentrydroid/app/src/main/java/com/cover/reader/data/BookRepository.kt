@@ -74,7 +74,8 @@ class BookRepository(private val context: Context) {
         synchronized(cacheLock) {
             val rawList = loadSavedMetadata()
             val valid = rawList.filter { book ->
-                File(book.filePath).exists() && !isIgnored(book.filePath)
+                val isExternalTemp = book.filePath.contains("/external_open/") || book.filePath.contains("\\external_open\\")
+                !isExternalTemp && File(book.filePath).exists() && !isIgnored(book.filePath)
             }.toMutableList()
             if (valid.size != rawList.size) {
                 // Prune dead/moved files from metadata immediately

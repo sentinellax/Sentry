@@ -194,18 +194,40 @@ class ReaderActivity : AppCompatActivity() {
             } ?: return null
 
             val format = BookFormat.fromFile(targetFile) ?: BookFormat.CBZ
-            ComicBook(
-                id = repository.generateFileId(targetFile),
-                title = targetFile.nameWithoutExtension,
-                filePath = targetFile.absolutePath,
-                format = format,
-                coverPath = null,
-                totalPages = 0,
-                currentPage = 0,
-                lastReadTime = System.currentTimeMillis(),
-                isFinished = false,
-                fileSize = targetFile.length()
-            )
+            val internal = if (format == BookFormat.CBZ || format == BookFormat.CBR || format == BookFormat.EPUB) {
+                runCatching { BookParserFactory.getInternalChapters(targetFile, format) }.getOrDefault(emptyList())
+            } else {
+                emptyList()
+            }
+            if (internal.size > 1) {
+                val firstCh = internal.first()
+                ComicBook(
+                    id = "${targetFile.absolutePath}#${firstCh.folderName}",
+                    title = firstCh.name,
+                    filePath = targetFile.absolutePath,
+                    format = format,
+                    coverPath = null,
+                    totalPages = firstCh.pageCount,
+                    currentPage = 0,
+                    lastReadTime = System.currentTimeMillis(),
+                    isFinished = false,
+                    fileSize = targetFile.length(),
+                    subfolder = firstCh.folderName
+                )
+            } else {
+                ComicBook(
+                    id = repository.generateFileId(targetFile),
+                    title = targetFile.nameWithoutExtension,
+                    filePath = targetFile.absolutePath,
+                    format = format,
+                    coverPath = null,
+                    totalPages = 0,
+                    currentPage = 0,
+                    lastReadTime = System.currentTimeMillis(),
+                    isFinished = false,
+                    fileSize = targetFile.length()
+                )
+            }
         } catch (e: Exception) {
             e.printStackTrace()
             null
@@ -437,7 +459,7 @@ class ReaderActivity : AppCompatActivity() {
                             isCompleted = isNowFinished
                         )
                     }
-                } else {
+                } else if (!isExternalTempBook(book)) {
                     repository.updateProgress(
                         book = book,
                         page = book.currentPage,
@@ -659,6 +681,33 @@ class ReaderActivity : AppCompatActivity() {
                 }
             } else if (currentSeries != null && currentSeries!!.books.isNotEmpty()) {
                 currentSeries!!.books.toMutableList()
+            } else if (isExternalTempBook(currentBook)) {
+                val internal = if (currentBook.format == BookFormat.CBZ || currentBook.format == BookFormat.CBR || currentBook.format == BookFormat.EPUB) {
+                    runCatching { BookParserFactory.getInternalChapters(currentBook.file, currentBook.format) }.getOrDefault(emptyList())
+                } else {
+                    emptyList()
+                }
+                if (internal.size > 1) {
+                    internal.map { ch ->
+                        val subFolderId = ch.folderName
+                        ComicBook(
+                            id = "${currentBook.filePath}#$subFolderId",
+                            title = ch.name,
+                            filePath = currentBook.filePath,
+                            format = currentBook.format,
+                            coverPath = currentBook.coverPath,
+                            totalPages = ch.pageCount,
+                            currentPage = 0,
+                            lastReadTime = 0L,
+                            isFinished = false,
+                            fileSize = currentBook.fileSize,
+                            startPage = 0,
+                            subfolder = subFolderId
+                        )
+                    }.toMutableList()
+                } else {
+                    mutableListOf(currentBook)
+                }
             } else {
                 val allBooks = repository.getLibraryBooks()
                 val currentParent = File(currentBook.filePath).parentFile?.absolutePath ?: ""
@@ -742,7 +791,8 @@ class ReaderActivity : AppCompatActivity() {
             }
 
             currentSeriesChapters = chapters
-            val seriesName = if (isEpubTocMode) currentBook.title else (currentSeries?.title ?: if (currentBook.isRemote) currentBook.title else File(currentBook.filePath).parentFile?.name ?: currentBook.title)
+            val parentName = File(currentBook.filePath).parentFile?.name?.takeIf { it != "external_open" }
+            val seriesName = if (isEpubTocMode) currentBook.title else (currentSeries?.title ?: if (currentBook.isRemote) currentBook.title else parentName ?: currentBook.file.nameWithoutExtension)
 
             withContext(Dispatchers.Main) {
                 binding.txtDrawerSeriesTitle.text = getString(R.string.reader_drawer_series_title, seriesName, chapters.size)
@@ -1547,11 +1597,14 @@ class ReaderActivity : AppCompatActivity() {
                         deltaPages = 1
                     )
                 }
-            } else {
+            } else if (!isExternalTempBook(book)) {
                 repository.updateProgress(book, page, total, forceFinished = if (isDone) true else null)
             }
         }
     }
+
+    private fun isExternalTempBook(book: ComicBook): Boolean =
+        book.filePath.contains("/external_open/") || book.filePath.contains("\\external_open\\")
 
     private fun notifyChapterOrSeriesFinished() {
         val seriesBooks = currentSeries?.books ?: emptyList()

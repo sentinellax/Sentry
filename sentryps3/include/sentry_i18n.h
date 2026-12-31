@@ -184,6 +184,8 @@ typedef enum UiStrId {
     STR_PAGE_SHORT,
     STR_SET_CHAP_COVERS,
     STR_SET_CHAP_COVERS_TIP,
+    STR_SET_SPU_DXT1,
+    STR_SET_SPU_DXT1_TIP,
 
     STR_COUNT
 } UiStrId;

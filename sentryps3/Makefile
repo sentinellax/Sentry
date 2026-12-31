@@ -14,7 +14,7 @@ include $(PSL1GHT)/ppu_rules
 # -----------------------------------------------------------------------------
 # Metadados do Aplicativo / Versionamento / PKG (XMB)
 # -----------------------------------------------------------------------------
-VERSION     := 1.7.5
+VERSION     := 1.7.5.1
 SFO_VER     := 01.75
 TARGET      := SENTRYps3
 PKG_VERSIONED := $(TARGET)_v$(VERSION).pkg
@@ -88,7 +88,7 @@ export ICON0    := $(CURDIR)/$(PKGFILES)/ICON0.PNG
 CFILES          := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.c)))
 CPPFILES        := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.cpp)))
 SFILES          := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.S)))
-BINFILES        := $(foreach dir,$(DATA),$(notdir $(wildcard $(dir)/*.*)))
+BINFILES        := dxt1_spu.bin $(filter-out dxt1_spu.bin,$(foreach dir,$(DATA),$(notdir $(wildcard $(dir)/*.*))))
 
 export OFILES   := $(addsuffix .o,$(BINFILES)) \
                    $(CPPFILES:.cpp=.o) \
@@ -107,9 +107,13 @@ export BUILDFILE := $(CURDIR)/Makefile
 
 .PHONY: $(BUILD) clean all pkg
 
-all: $(BUILD)
+all: $(DATA)/dxt1_spu.bin $(BUILD)
 
-$(BUILD):
+$(DATA)/dxt1_spu.bin: spu/dxt1_spu.c
+	@echo "[SPU-CC] $<"
+	@spu-gcc -O2 -Wall -Wextra -I$(PSL1GHT)/spu/include $< -L$(PSL1GHT)/spu/lib -lspudma -lsputhread -o $@
+
+$(BUILD): $(DATA)/dxt1_spu.bin
 	@[ -d $@ ] || mkdir -p $@
 	@$(MAKE) --no-print-directory -C $(BUILD) -f $(BUILDFILE)
 
@@ -118,7 +122,7 @@ pkg: all
 
 clean:
 	@echo "[CLEAN] Removendo artefatos de build..."
-	@rm -fr $(BUILD) $(TARGET).elf $(TARGET).self EBOOT.BIN $(TARGET).pkg $(TARGET).map
+	@rm -fr $(BUILD) $(DATA)/dxt1_spu.bin $(DATA)/dxt1_spu.elf $(TARGET).elf $(TARGET).self EBOOT.BIN $(TARGET).pkg $(TARGET).map
 
 else
 
@@ -131,6 +135,12 @@ all: $(OUTPUT).self EBOOT.BIN
 third_party_impl.o: third_party_impl.c
 	@echo "[CC-3P] $<"
 	@$(CC) -MMD -MP -MF $(DEPSDIR)/$*.d $(CFLAGS) -Wno-unused-function -Wno-unused-parameter -Wno-sign-compare -Wno-missing-field-initializers -c $< -o $@
+
+spu_dxt1.o: dxt1_spu.bin.o
+
+%.bin.o: %.bin
+	@echo "[BIN2S] $(notdir $<)"
+	@$(bin2o)
 
 EBOOT.BIN: $(OUTPUT).elf
 	@echo "[SELF] Gerando EBOOT.BIN (STRIP + SPRX + NPDRM para HEN/CFW)..."

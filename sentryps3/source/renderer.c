@@ -30,8 +30,10 @@
  * Zero fragmentacao, zero vazamento, 100% compativel com Tiny3D rsxtiny heap! */
 #define READER_VRAM_POOL_BYTES      (96U * 1024U * 1024U)
 #define READER_VRAM_FALLBACK_BYTES  (48U * 1024U * 1024U)
-#define PAGED_SLOT_STRIDE_BYTES     (16U * 1024U * 1024U)
-#define WEBTOON_VRAM_SLOTS          12U
+#define PAGED_SLOT_STRIDE_BYTES      (16U * 1024U * 1024U)
+#define DXT1_PAGED_SLOT_STRIDE_BYTES (4U  * 1024U * 1024U)
+#define RENDERER_DXT1_RING_SLOTS     24U
+#define WEBTOON_VRAM_SLOTS           12U
 #define WEBTOON_VRAM_MAX_SLOTS      48U
 #define WEBTOON_SLOT_STRIDE_BYTES   (8U  * 1024U * 1024U)
 #define SENT_SLOT_STRIDE_BYTES      (2U  * 1024U * 1024U)
@@ -57,6 +59,7 @@ typedef struct RingPageSlot {
     uint32_t       orig_height;
     uint32_t       total_width;
     uint32_t       total_height;
+    uint32_t       last_used_frame;
     VramTexture    tex;
 } RingPageSlot;
 
@@ -95,8 +98,12 @@ typedef struct RendererState {
     int               initialized;
     float             aspect_x_corr;
     uint8_t          *vram_pool;
+    uint32_t          vram_pool_bytes;
     uint32_t          ring_slots;
+    uint32_t          ring_slot_stride;
     uint32_t          wt_slots;
+    uint32_t          frame_seq;
+    uint32_t          wt_last_active_frame;
 
     CbzArchive       *archive;
     uint32_t          current_page;
@@ -106,7 +113,7 @@ typedef struct RendererState {
     float             dimmer_alpha;
     CbzResult         last_error;
 
-    RingPageSlot      ring[RENDERER_RING_SLOTS];
+    RingPageSlot      ring[RENDERER_DXT1_RING_SLOTS];
     int               active_ring_slot;
 
     /* Esteira Continua Webtoon (Scroll Infinito Real: faixa atual + proxima coladas!) */
@@ -139,7 +146,9 @@ static CbzLoadMode load_mode_for_read_mode(ReadMode rm) {
 static void recompute_vram_usage(void) {
     size_t used = 0U;
     uint32_t wt_cnt = 0U;
-    for (int i = 0; i < (int)RENDERER_RING_SLOTS; ++i) {
+    int rlim = g_r.ring_slots ? (int)g_r.ring_slots : (int)RENDERER_RING_SLOTS;
+    if (rlim > (int)RENDERER_DXT1_RING_SLOTS) rlim = (int)RENDERER_DXT1_RING_SLOTS;
+    for (int i = 0; i < rlim; ++i) {
         if (g_r.ring[i].valid && g_r.ring[i].tex.loaded) {
             used += g_r.ring[i].tex.size_bytes;
         }
@@ -177,6 +186,7 @@ static int ensure_reader_vram_pool(void) {
     if (g_r.vram_pool) return 0;
     g_r.vram_pool = (uint8_t *)tiny3d_AllocTexture(READER_VRAM_POOL_BYTES);
     if (g_r.vram_pool) {
+        g_r.vram_pool_bytes = READER_VRAM_POOL_BYTES;
         g_r.ring_slots = RENDERER_RING_SLOTS;
         g_r.wt_slots   = WEBTOON_VRAM_SLOTS;
         return 0;
@@ -184,6 +194,7 @@ static int ensure_reader_vram_pool(void) {
     /* Fallback seguro para 48 MB se o console tiver pouca VRAM livre */
     g_r.vram_pool = (uint8_t *)tiny3d_AllocTexture(READER_VRAM_FALLBACK_BYTES);
     if (g_r.vram_pool) {
+        g_r.vram_pool_bytes = READER_VRAM_FALLBACK_BYTES;
         g_r.ring_slots = 3U;
         g_r.wt_slots   = 6U;
         return 0;
@@ -192,8 +203,16 @@ static int ensure_reader_vram_pool(void) {
 }
 
 static void ring_clear_all(void) {
-    wait_rsx_idle();
-    for (int i = 0; i < (int)RENDERER_RING_SLOTS; ++i) {
+    int need_wait = 0;
+    for (int i = 0; i < (int)RENDERER_DXT1_RING_SLOTS; ++i) {
+        if (g_r.ring[i].valid && g_r.ring[i].last_used_frame != 0U &&
+            (g_r.frame_seq - g_r.ring[i].last_used_frame) < 3U) {
+            need_wait = 1;
+            break;
+        }
+    }
+    if (need_wait) wait_rsx_idle();
+    for (int i = 0; i < (int)RENDERER_DXT1_RING_SLOTS; ++i) {
         memset(&g_r.ring[i], 0, sizeof(g_r.ring[i]));
     }
     g_r.active_ring_slot = -1;
@@ -232,24 +251,29 @@ static int ring_select_victim_slot(uint32_t target_page) {
 static int ring_store_decoded_paged(CbzDecodedPage *decoded) {
     if (!g_r.vram_pool || !decoded || decoded->slice_count == 0U) return -1;
     const CbzImageSlice *sl = &decoded->slices[0];
-    if (!sl->pixels || sl->data_size == 0U || sl->data_size > PAGED_SLOT_STRIDE_BYTES) return -1;
+    uint32_t slot_stride = g_r.ring_slot_stride ? g_r.ring_slot_stride : PAGED_SLOT_STRIDE_BYTES;
+    if (!sl->pixels || sl->data_size == 0U || sl->data_size > slot_stride) return -1;
 
     int existing = ring_find_page(decoded->page_index);
     int slot = (existing >= 0) ? existing : ring_select_victim_slot(decoded->page_index);
 
-    /* Aguarda RSX antes de sobrescrever memoria VRAM reutilizada */
-    wait_rsx_idle();
+    /* Aguarda RSX apenas se este slot foi desenhado nos ultimos 2 frames */
+    if (g_r.ring[slot].valid && g_r.ring[slot].last_used_frame != 0U &&
+        (g_r.frame_seq - g_r.ring[slot].last_used_frame) < 3U) {
+        wait_rsx_idle();
+    }
 
-    void *dst_vram = g_r.vram_pool + ((size_t)slot * PAGED_SLOT_STRIDE_BYTES);
+    void *dst_vram = g_r.vram_pool + ((size_t)slot * slot_stride);
     memcpy(dst_vram, sl->pixels, sl->data_size);
 
-    g_r.ring[slot].valid          = 1;
-    g_r.ring[slot].page_index     = decoded->page_index;
-    g_r.ring[slot].layout         = decoded->layout;
-    g_r.ring[slot].orig_width     = decoded->orig_width;
-    g_r.ring[slot].orig_height    = decoded->orig_height;
-    g_r.ring[slot].total_width    = decoded->total_width;
-    g_r.ring[slot].total_height   = decoded->total_height;
+    g_r.ring[slot].valid           = 1;
+    g_r.ring[slot].page_index      = decoded->page_index;
+    g_r.ring[slot].layout          = decoded->layout;
+    g_r.ring[slot].orig_width      = decoded->orig_width;
+    g_r.ring[slot].orig_height     = decoded->orig_height;
+    g_r.ring[slot].total_width     = decoded->total_width;
+    g_r.ring[slot].total_height    = decoded->total_height;
+    g_r.ring[slot].last_used_frame = 0U;
 
     g_r.ring[slot].tex.vram_ptr   = dst_vram;
     g_r.ring[slot].tex.rsx_offset = tiny3d_TextureOffset(dst_vram);
@@ -360,7 +384,9 @@ static void webtoon_clear_next_cache(void) {
 }
 
 static void webtoon_clear_active(void) {
-    if (g_r.wt_cur.valid || g_r.wt_next.valid) {
+    if ((g_r.wt_cur.valid || g_r.wt_next.valid) &&
+        g_r.wt_last_active_frame != 0U &&
+        (g_r.frame_seq - g_r.wt_last_active_frame) < 3U) {
         wait_rsx_idle();
     }
     wt_strip_clear(&g_r.wt_cur);
@@ -789,12 +815,20 @@ CbzResult renderer_attach_archive(CbzArchive *archive, uint32_t start_page, Read
 
     g_r.archive   = archive;
     g_r.read_mode = mode;
-    uint32_t pool_bytes = (g_r.ring_slots >= RENDERER_RING_SLOTS) ? READER_VRAM_POOL_BYTES : READER_VRAM_FALLBACK_BYTES;
-    if (cbz_is_sent(archive)) {
+    uint32_t pool_bytes = g_r.vram_pool_bytes ? g_r.vram_pool_bytes : READER_VRAM_FALLBACK_BYTES;
+    if (cbz_is_sent(archive) || cbz_get_dxt1_compress()) {
+        g_r.ring_slot_stride = DXT1_PAGED_SLOT_STRIDE_BYTES;
+        g_r.ring_slots = pool_bytes / DXT1_PAGED_SLOT_STRIDE_BYTES;
+        if (g_r.ring_slots > RENDERER_DXT1_RING_SLOTS) g_r.ring_slots = RENDERER_DXT1_RING_SLOTS;
+
         g_r.wt_slot_stride = SENT_SLOT_STRIDE_BYTES;
         g_r.wt_slots = pool_bytes / SENT_SLOT_STRIDE_BYTES;
         if (g_r.wt_slots > WEBTOON_VRAM_MAX_SLOTS) g_r.wt_slots = WEBTOON_VRAM_MAX_SLOTS;
     } else {
+        g_r.ring_slot_stride = PAGED_SLOT_STRIDE_BYTES;
+        g_r.ring_slots = pool_bytes / PAGED_SLOT_STRIDE_BYTES;
+        if (g_r.ring_slots > RENDERER_RING_SLOTS) g_r.ring_slots = RENDERER_RING_SLOTS;
+
         g_r.wt_slot_stride = WEBTOON_SLOT_STRIDE_BYTES;
         g_r.wt_slots = pool_bytes / WEBTOON_SLOT_STRIDE_BYTES;
         if (g_r.wt_slots > WEBTOON_VRAM_SLOTS) g_r.wt_slots = WEBTOON_VRAM_SLOTS;
@@ -1120,6 +1154,7 @@ static void wt_strip_draw_visible(const WebtoonStrip *st, float draw_x, float dr
 
 static void draw_webtoon_streaming(void) {
     if (!g_r.wt_cur.valid || g_r.wt_cur.decoded.slice_count == 0U) return;
+    g_r.wt_last_active_frame = g_r.frame_seq;
 
     float draw_w = 0.0f;
     float cur_sy = compute_webtoon_scale_y(&draw_w);
@@ -1151,8 +1186,10 @@ static void draw_webtoon_streaming(void) {
 
 static void draw_double_page_spread(void) {
     if (g_r.active_ring_slot < 0 || !g_r.ring[g_r.active_ring_slot].valid) return;
+    g_r.ring[g_r.active_ring_slot].last_used_frame = g_r.frame_seq;
     const RingPageSlot *s1 = &g_r.ring[g_r.active_ring_slot];
     int slot2 = ring_find_page(g_r.current_page + 1U);
+    if (slot2 >= 0 && g_r.ring[slot2].valid) g_r.ring[slot2].last_used_frame = g_r.frame_seq;
     const RingPageSlot *s2 = (slot2 >= 0 && g_r.ring[slot2].valid) ? &g_r.ring[slot2] : NULL;
 
     if (!s2 || s1->total_width > s1->total_height) {
@@ -1185,6 +1222,7 @@ static void draw_double_page_spread(void) {
 }
 
 void renderer_begin_frame(uint32_t clear_color_argb) {
+    g_r.frame_seq++;
     prefetch_poll_handoff();
 
     tiny3d_Clear(clear_color_argb, TINY3D_CLEAR_ALL);
@@ -1207,6 +1245,7 @@ void renderer_draw_current_page(void) {
     } else if (g_r.read_mode == READ_MODE_DOUBLE_PAGE) {
         draw_double_page_spread();
     } else if (g_r.active_ring_slot >= 0 && g_r.ring[g_r.active_ring_slot].valid) {
+        g_r.ring[g_r.active_ring_slot].last_used_frame = g_r.frame_seq;
         const RingPageSlot *slot = &g_r.ring[g_r.active_ring_slot];
         float bw = 0.0f, bh = 0.0f;
         compute_paged_base_rect(slot->total_width, slot->total_height, &bw, &bh);

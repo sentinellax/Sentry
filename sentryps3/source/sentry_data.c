@@ -540,6 +540,7 @@ void sentry_store_init(SentryStore *st) {
     st->settings.ntfs_enabled      = 0;
     st->settings.show_hidden_enabled = 0;
     st->settings.chapter_individual_covers = 1;
+    st->settings.spu_dxt1_enabled          = 0;
     sentry_i18n_set_lang(LANG_PT);
     st->settings.default_read_mode = READ_MODE_LTR;
     st->settings.sentryweb_enabled = 1;
@@ -929,6 +930,7 @@ void sentry_store_load_json(SentryStore *st) {
         if (json_object_object_get_ex(jset, "ntfs_en",   &v)) st->settings.ntfs_enabled  = json_object_get_int(v);
         if (json_object_object_get_ex(jset, "show_hidden", &v)) st->settings.show_hidden_enabled = json_object_get_int(v);
         if (json_object_object_get_ex(jset, "chap_covers", &v)) st->settings.chapter_individual_covers = json_object_get_int(v);
+        if (json_object_object_get_ex(jset, "spu_dxt1", &v))    st->settings.spu_dxt1_enabled          = json_object_get_int(v);
         if (json_object_object_get_ex(jset, "read_mode", &v)) st->settings.default_read_mode = (ReadMode)json_object_get_int(v);
         if (json_object_object_get_ex(jset, "sw_en", &v))     st->settings.sentryweb_enabled = json_object_get_int(v);
         if (json_object_object_get_ex(jset, "sw_port", &v))   st->settings.sentryweb_port    = (uint16_t)json_object_get_int(v);
@@ -1028,6 +1030,7 @@ void sentry_store_save_json(const SentryStore *st) {
     json_object_object_add(jset, "ntfs_en",     json_object_new_int(st->settings.ntfs_enabled));
     json_object_object_add(jset, "show_hidden", json_object_new_int(st->settings.show_hidden_enabled));
     json_object_object_add(jset, "chap_covers", json_object_new_int(st->settings.chapter_individual_covers));
+    json_object_object_add(jset, "spu_dxt1",    json_object_new_int(st->settings.spu_dxt1_enabled));
     json_object_object_add(jset, "read_mode", json_object_new_int((int)st->settings.default_read_mode));
     json_object_object_add(jset, "sw_en",     json_object_new_int(st->settings.sentryweb_enabled));
     json_object_object_add(jset, "sw_port",   json_object_new_int((int)st->settings.sentryweb_port));

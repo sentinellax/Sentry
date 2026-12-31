@@ -125,6 +125,7 @@ typedef struct SentrySettings {
     int      ntfs_enabled;       /* 0=OFF por padrao, 1=monta USB NTFS/exFAT */
     int      show_hidden_enabled;/* 0=OFF por padrao, 1=exibe obras marcadas como ocultas */
     int      chapter_individual_covers; /* 1=ON por padrao, capa real por capitulo no indice */
+    int      spu_dxt1_enabled;          /* 0=OFF por padrao, comprime CBZ/WebP para DXT1 em tempo real */
     ReadMode default_read_mode;
     SortMode pill_sort[PILL_COUNT];
     char     scan_dirs[SENTRY_MAX_SCAN_DIRS][SENTRY_PATH_MAX];

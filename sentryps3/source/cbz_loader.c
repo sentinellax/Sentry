@@ -9,6 +9,7 @@
 #include "sentry_extfs.h"
 #include "sentry_net.h"
 #include "sentry_smb.h"
+#include "spu_dxt1.h"
 
 #include <ctype.h>
 #include <malloc.h>
@@ -34,7 +35,8 @@
 #include "miniz.h"
 #include "stb_image.h"
 
-static volatile int g_auto_crop_enabled = 0;
+static volatile int g_auto_crop_enabled    = 0;
+static volatile int g_dxt1_compress_enabled = 0;
 
 void cbz_set_auto_crop(int enabled) {
     g_auto_crop_enabled = enabled ? 1 : 0;
@@ -42,6 +44,14 @@ void cbz_set_auto_crop(int enabled) {
 
 int cbz_get_auto_crop(void) {
     return g_auto_crop_enabled;
+}
+
+void cbz_set_dxt1_compress(int enabled) {
+    g_dxt1_compress_enabled = enabled ? 1 : 0;
+}
+
+int cbz_get_dxt1_compress(void) {
+    return g_dxt1_compress_enabled;
 }
 
 /* ============================================================================
@@ -1948,16 +1958,22 @@ static CbzResult cbz_load_page_jpeg_direct(
 /* ============================================================================
  * Decodificadores Oficiais Sony SPU (libjpgdec + libpngdec via SYSMODULE)
  *   - Decodifica JPEG e PNG diretamente nas SPUs reais do Cell BE!
+ *   - Ate 2 handles JPEG paralelos + 1 handle PNG independente (prefetch + pagina atual)
  *   - Entrega ARGB8888 com stride 64B RSX em 1 bloco zero-copy (backing_buf)!
  *   - Fallback automatico para libjpeg / stb_image em JPEGs progressivos ou >2K PNG
  * ============================================================================ */
-static sys_mutex_t g_spu_dec_mutex;
-static int         g_spu_mutex_ok  = 0;
+#define CBZ_JPG_SPU_SLOTS 2
+
+static sys_mutex_t g_jpg_dec_mutex[CBZ_JPG_SPU_SLOTS];
+static int         g_jpg_mutex_ok[CBZ_JPG_SPU_SLOTS] = { 0, 0 };
+static s32         g_jpg_handles[CBZ_JPG_SPU_SLOTS]  = { -1, -1 };
+static int         g_jpg_spu_modes[CBZ_JPG_SPU_SLOTS]= { 0, 0 };
+
+static sys_mutex_t g_png_dec_mutex;
+static int         g_png_mutex_ok  = 0;
 static int         g_jpg_mod_ok    = 0;
 static int         g_png_mod_ok    = 0;
-static s32         g_jpg_handle    = -1;
 static s32         g_png_handle    = -1;
-static int         g_jpg_spu_mode  = 0;
 static int         g_png_spu_mode  = 0;
 static opd32       g_spu_opd_malloc;
 static opd32       g_spu_opd_free;
@@ -1973,11 +1989,20 @@ static void spu_cb_free(void *ptr, void *arg) {
 }
 
 void cbz_spu_init(void) {
-    if (!g_spu_mutex_ok) {
+    for (int i = 0; i < CBZ_JPG_SPU_SLOTS; ++i) {
+        if (!g_jpg_mutex_ok[i]) {
+            sys_mutex_attr_t attr;
+            sysMutexAttrInitialize(attr);
+            if (sysMutexCreate(&g_jpg_dec_mutex[i], &attr) == 0) {
+                g_jpg_mutex_ok[i] = 1;
+            }
+        }
+    }
+    if (!g_png_mutex_ok) {
         sys_mutex_attr_t attr;
         sysMutexAttrInitialize(attr);
-        if (sysMutexCreate(&g_spu_dec_mutex, &attr) == 0) {
-            g_spu_mutex_ok = 1;
+        if (sysMutexCreate(&g_png_dec_mutex, &attr) == 0) {
+            g_png_mutex_ok = 1;
         }
     }
 
@@ -1988,26 +2013,33 @@ void cbz_spu_init(void) {
      * decodificador Sony na PPU (ainda mais rapido que libjpeg/stb_image). */
     if (!g_jpg_mod_ok && sysModuleLoad(SYSMODULE_JPGDEC) == 0) {
         g_jpg_mod_ok = 1;
-        for (int attempt = 0; attempt < 2 && g_jpg_handle < 0; ++attempt) {
-            jpgDecThreadInParam  tin;
-            jpgDecThreadOutParam tout;
-            memset(&tin, 0, sizeof(tin));
-            memset(&tout, 0, sizeof(tout));
-            tin.spu_enable  = (attempt == 0) ? JPGDEC_SPU_THREAD_ENABLE : JPGDEC_SPU_THREAD_DISABLE;
-            tin.ppu_prio    = 512;
-            tin.spu_prio    = 200;
-            tin.malloc_func = (jpgCbCtrlMalloc)(uintptr_t)opd_m;
-            tin.free_func   = (jpgCbCtrlFree)(uintptr_t)opd_f;
-            if (jpgDecCreate(&g_jpg_handle, &tin, &tout) == 0) {
-                g_jpg_spu_mode = (attempt == 0) ? 1 : 0;
-            } else {
-                g_jpg_handle = -1;
+    }
+    if (g_jpg_mod_ok) {
+        for (int s = 0; s < CBZ_JPG_SPU_SLOTS; ++s) {
+            if (!g_jpg_mutex_ok[s]) continue;
+            for (int attempt = 0; attempt < 2 && g_jpg_handles[s] < 0; ++attempt) {
+                jpgDecThreadInParam  tin;
+                jpgDecThreadOutParam tout;
+                memset(&tin, 0, sizeof(tin));
+                memset(&tout, 0, sizeof(tout));
+                tin.spu_enable  = (attempt == 0) ? JPGDEC_SPU_THREAD_ENABLE : JPGDEC_SPU_THREAD_DISABLE;
+                tin.ppu_prio    = 512;
+                tin.spu_prio    = 200;
+                tin.malloc_func = (jpgCbCtrlMalloc)(uintptr_t)opd_m;
+                tin.free_func   = (jpgCbCtrlFree)(uintptr_t)opd_f;
+                if (jpgDecCreate(&g_jpg_handles[s], &tin, &tout) == 0) {
+                    g_jpg_spu_modes[s] = (attempt == 0) ? 1 : 0;
+                } else {
+                    g_jpg_handles[s] = -1;
+                }
             }
         }
     }
 
     if (!g_png_mod_ok && sysModuleLoad(SYSMODULE_PNGDEC) == 0) {
         g_png_mod_ok = 1;
+    }
+    if (g_png_mod_ok && g_png_mutex_ok) {
         for (int attempt = 0; attempt < 2 && g_png_handle < 0; ++attempt) {
             pngDecThreadInParam  pt_in;
             pngDecThreadOutParam pt_out;
@@ -2025,18 +2057,30 @@ void cbz_spu_init(void) {
             }
         }
     }
+    spu_dxt1_init();
 }
 
 void cbz_spu_shutdown(void) {
-    if (g_spu_mutex_ok) sysMutexLock(g_spu_dec_mutex, 0);
-    if (g_jpg_handle >= 0) {
-        jpgDecDestroy(g_jpg_handle);
-        g_jpg_handle = -1;
+    spu_dxt1_shutdown();
+    for (int s = 0; s < CBZ_JPG_SPU_SLOTS; ++s) {
+        if (g_jpg_mutex_ok[s]) sysMutexLock(g_jpg_dec_mutex[s], 0);
+        if (g_jpg_handles[s] >= 0) {
+            jpgDecDestroy(g_jpg_handles[s]);
+            g_jpg_handles[s] = -1;
+        }
+        g_jpg_spu_modes[s] = 0;
+        if (g_jpg_mutex_ok[s]) {
+            sysMutexUnlock(g_jpg_dec_mutex[s]);
+            sysMutexDestroy(g_jpg_dec_mutex[s]);
+            g_jpg_mutex_ok[s] = 0;
+        }
     }
+    if (g_png_mutex_ok) sysMutexLock(g_png_dec_mutex, 0);
     if (g_png_handle >= 0) {
         pngDecDestroy(g_png_handle);
         g_png_handle = -1;
     }
+    g_png_spu_mode = 0;
     if (g_jpg_mod_ok) {
         sysModuleUnload(SYSMODULE_JPGDEC);
         g_jpg_mod_ok = 0;
@@ -2045,15 +2089,15 @@ void cbz_spu_shutdown(void) {
         sysModuleUnload(SYSMODULE_PNGDEC);
         g_png_mod_ok = 0;
     }
-    if (g_spu_mutex_ok) {
-        sysMutexUnlock(g_spu_dec_mutex);
-        sysMutexDestroy(g_spu_dec_mutex);
-        g_spu_mutex_ok = 0;
+    if (g_png_mutex_ok) {
+        sysMutexUnlock(g_png_dec_mutex);
+        sysMutexDestroy(g_png_dec_mutex);
+        g_png_mutex_ok = 0;
     }
 }
 
 /* Retorna: 0 = indisponivel, 1 = decodificador Sony na PPU, 2 = decodificador Sony nas SPUs */
-int cbz_spu_is_jpg_ready(void) { return (g_jpg_handle >= 0) ? (g_jpg_spu_mode ? 2 : 1) : 0; }
+int cbz_spu_is_jpg_ready(void) { return (g_jpg_handles[0] >= 0) ? (g_jpg_spu_modes[0] ? 2 : 1) : 0; }
 int cbz_spu_is_png_ready(void) { return (g_png_handle >= 0) ? (g_png_spu_mode ? 2 : 1) : 0; }
 
 static CbzResult cbz_build_zerocopy_slices(
@@ -2109,12 +2153,25 @@ static CbzResult cbz_load_page_spu_jpg(
     CbzPixelFormat  pixel_format,
     CbzDecodedPage *out_page
 ) {
-    if (g_jpg_handle < 0 || !g_spu_mutex_ok || !comp_buf || comp_size < 4U) {
-        return CBZ_ERR_UNSUPPORTED_FMT;
+    if (!comp_buf || comp_size < 4U) return CBZ_ERR_UNSUPPORTED_FMT;
+
+    /* Tenta pegar um slot JPEG livre sem bloquear; se ambos estiverem ocupados, aguarda */
+    int slot = -1;
+    for (int s = 0; s < CBZ_JPG_SPU_SLOTS; ++s) {
+        if (g_jpg_handles[s] >= 0 && g_jpg_mutex_ok[s] && sysMutexTryLock(g_jpg_dec_mutex[s]) == 0) {
+            slot = s;
+            break;
+        }
+    }
+    if (slot < 0) {
+        int pref = (g_jpg_handles[1] >= 0 && g_jpg_mutex_ok[1]) ? (int)(page_index & 1U) : 0;
+        if (g_jpg_handles[pref] < 0 || !g_jpg_mutex_ok[pref]) return CBZ_ERR_UNSUPPORTED_FMT;
+        if (sysMutexLock(g_jpg_dec_mutex[pref], 0) != 0) return CBZ_ERR_MUTEX;
+        slot = pref;
     }
 
-    if (sysMutexLock(g_spu_dec_mutex, 0) != 0) return CBZ_ERR_MUTEX;
-
+    s32 jhandle = g_jpg_handles[slot];
+    int jspu    = g_jpg_spu_modes[slot];
     CbzResult ret = CBZ_ERR_UNSUPPORTED_FMT;
     s32 sub = -1;
     uint8_t *backing = NULL;
@@ -2126,15 +2183,15 @@ static CbzResult cbz_load_page_spu_jpg(
     src.stream_sel  = JPGDEC_BUFFER;
     src.stream_ptr  = (void *)comp_buf;
     src.stream_size = (u32)comp_size;
-    src.spu_enable  = g_jpg_spu_mode ? JPGDEC_SPU_THREAD_ENABLE : JPGDEC_SPU_THREAD_DISABLE;
+    src.spu_enable  = jspu ? JPGDEC_SPU_THREAD_ENABLE : JPGDEC_SPU_THREAD_DISABLE;
 
-    if (jpgDecOpen(g_jpg_handle, &sub, &src, &opn) != 0) {
+    if (jpgDecOpen(jhandle, &sub, &src, &opn) != 0) {
         goto done;
     }
 
     jpgDecInfo info;
     memset(&info, 0, sizeof(info));
-    if (jpgDecReadHeader(g_jpg_handle, sub, &info) != 0 || info.width == 0U || info.height == 0U) {
+    if (jpgDecReadHeader(jhandle, sub, &info) != 0 || info.width == 0U || info.height == 0U) {
         goto close_sub;
     }
 
@@ -2167,7 +2224,7 @@ static CbzResult cbz_load_page_spu_jpg(
     in_p.color_space  = (pixel_format == CBZ_PIXEL_FMT_RSX_ARGB8888) ? JPGDEC_ARGB : JPGDEC_RGBA;
     in_p.alpha        = 0xFF;
 
-    if (jpgDecSetParameter(g_jpg_handle, sub, &in_p, &out_p) != 0 ||
+    if (jpgDecSetParameter(jhandle, sub, &in_p, &out_p) != 0 ||
         out_p.width == 0U || out_p.height == 0U) {
         goto close_sub;
     }
@@ -2196,7 +2253,7 @@ static CbzResult cbz_load_page_spu_jpg(
     memset(&dinfo, 0, sizeof(dinfo));
     dctrl.output_bytes_per_line = (u64)stride;
 
-    if (jpgDecDecodeData(g_jpg_handle, sub, backing, &dctrl, &dinfo) != 0 ||
+    if (jpgDecDecodeData(jhandle, sub, backing, &dctrl, &dinfo) != 0 ||
         dinfo.decode_status != JPGDEC_STATUS_FINISH) {
         cbz_aligned_free(backing);
         backing = NULL;
@@ -2212,9 +2269,9 @@ static CbzResult cbz_load_page_spu_jpg(
     }
 
 close_sub:
-    jpgDecClose(g_jpg_handle, sub);
+    jpgDecClose(jhandle, sub);
 done:
-    sysMutexUnlock(g_spu_dec_mutex);
+    sysMutexUnlock(g_jpg_dec_mutex[slot]);
     return ret;
 }
 
@@ -2226,11 +2283,11 @@ static CbzResult cbz_load_page_spu_png(
     CbzPixelFormat  pixel_format,
     CbzDecodedPage *out_page
 ) {
-    if (g_png_handle < 0 || !g_spu_mutex_ok || !comp_buf || comp_size < 8U) {
+    if (g_png_handle < 0 || !g_png_mutex_ok || !comp_buf || comp_size < 8U) {
         return CBZ_ERR_UNSUPPORTED_FMT;
     }
 
-    if (sysMutexLock(g_spu_dec_mutex, 0) != 0) return CBZ_ERR_MUTEX;
+    if (sysMutexLock(g_png_dec_mutex, 0) != 0) return CBZ_ERR_MUTEX;
 
     CbzResult ret = CBZ_ERR_UNSUPPORTED_FMT;
     s32 sub = -1;
@@ -2319,7 +2376,7 @@ static CbzResult cbz_load_page_spu_png(
 close_sub:
     pngDecClose(g_png_handle, sub);
 done:
-    sysMutexUnlock(g_spu_dec_mutex);
+    sysMutexUnlock(g_png_dec_mutex);
     return ret;
 }
 #else
@@ -2557,7 +2614,61 @@ static uint8_t *cbz_decode_webp_scaled_rgba(
 }
 #endif
 
-CbzResult cbz_load_page_ex(
+static CbzResult cbz_convert_page_to_dxt1(CbzDecodedPage *page) {
+    if (!page || page->pixel_format != CBZ_PIXEL_FMT_RSX_ARGB8888 ||
+        page->slice_count == 0U || !page->slices) {
+        return CBZ_OK;
+    }
+
+    size_t total_dxt_bytes = 0U;
+    for (uint32_t s = 0U; s < page->slice_count; ++s) {
+        const CbzImageSlice *sl = &page->slices[s];
+        uint32_t dw = (sl->width + 3U) & ~3U;
+        uint32_t dh = (sl->height + 3U) & ~3U;
+        uint32_t dstride = (dw >> 2) * 8U;
+        size_t   dsize   = (size_t)dstride * (size_t)(dh >> 2);
+        total_dxt_bytes  = cbz_align_up(total_dxt_bytes, CBZ_RSX_ADDR_ALIGN);
+        total_dxt_bytes += dsize;
+    }
+    if (total_dxt_bytes == 0U) return CBZ_ERR_DECODE_FAILED;
+
+    size_t alloc_bytes = cbz_align_up(total_dxt_bytes, CBZ_RSX_ADDR_ALIGN);
+    uint8_t *dxt_backing = (uint8_t *)cbz_aligned_alloc(CBZ_RSX_ADDR_ALIGN, alloc_bytes);
+    if (!dxt_backing) return CBZ_ERR_OUT_OF_MEMORY;
+
+    size_t cur = 0U;
+    for (uint32_t s = 0U; s < page->slice_count; ++s) {
+        CbzImageSlice *sl = &page->slices[s];
+        uint32_t dw = (sl->width + 3U) & ~3U;
+        uint32_t dh = (sl->height + 3U) & ~3U;
+        uint32_t dstride = (dw >> 2) * 8U;
+        size_t   dsize   = (size_t)dstride * (size_t)(dh >> 2);
+        cur = cbz_align_up(cur, CBZ_RSX_ADDR_ALIGN);
+
+        spu_dxt1_compress_argb(sl->pixels, sl->stride, sl->width, sl->height,
+                               dxt_backing + cur, dstride);
+
+        if (!page->backing_buf && sl->pixels) {
+            cbz_aligned_free(sl->pixels);
+        }
+        sl->width     = dw;
+        sl->height    = dh;
+        sl->stride    = dstride;
+        sl->data_size = dsize;
+        sl->pixels    = dxt_backing + cur;
+        cur += dsize;
+    }
+
+    if (page->backing_buf) {
+        cbz_aligned_free(page->backing_buf);
+    }
+    page->backing_buf     = dxt_backing;
+    page->pixel_format    = CBZ_PIXEL_FMT_DXT1;
+    page->total_ram_bytes = total_dxt_bytes;
+    return CBZ_OK;
+}
+
+static CbzResult cbz_load_page_decode_raw(
     CbzArchive     *archive,
     uint32_t        page_index,
     CbzLoadMode     mode,
@@ -2724,13 +2835,35 @@ CbzResult cbz_load_page_ex(
     return CBZ_OK;
 }
 
+CbzResult cbz_load_page_ex(
+    CbzArchive     *archive,
+    uint32_t        page_index,
+    CbzLoadMode     mode,
+    CbzPixelFormat  pixel_format,
+    CbzDecodedPage *out_page
+) {
+    CbzPixelFormat decode_fmt = (pixel_format == CBZ_PIXEL_FMT_DXT1)
+                                ? CBZ_PIXEL_FMT_RSX_ARGB8888
+                                : pixel_format;
+    CbzResult res = cbz_load_page_decode_raw(archive, page_index, mode, decode_fmt, out_page);
+    if (res == CBZ_OK && !archive->is_sent &&
+        (g_dxt1_compress_enabled || pixel_format == CBZ_PIXEL_FMT_DXT1)) {
+        CbzResult dres = cbz_convert_page_to_dxt1(out_page);
+        if (dres != CBZ_OK) {
+            /* Se faltar RAM temporaria para comprimir em DXT1, entrega ARGB8888 normalmente */
+        }
+    }
+    return res;
+}
+
 CbzResult cbz_load_page(
     CbzArchive     *archive,
     uint32_t        page_index,
     CbzLoadMode     mode,
     CbzDecodedPage *out_page
 ) {
-    return cbz_load_page_ex(archive, page_index, mode, CBZ_PIXEL_FMT_RSX_ARGB8888, out_page);
+    CbzPixelFormat fmt = g_dxt1_compress_enabled ? CBZ_PIXEL_FMT_DXT1 : CBZ_PIXEL_FMT_RSX_ARGB8888;
+    return cbz_load_page_ex(archive, page_index, mode, fmt, out_page);
 }
 
 #if CBZ_PLATFORM_PS3

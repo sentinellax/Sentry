@@ -11,8 +11,8 @@ android {
         applicationId "com.sentinellax.sentrydroid"
         minSdk 21
         targetSdk 34
-        versionCode 122
-        versionName "1.8.9.4"
+        versionCode 124
+        versionName "1.8.9.6"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }

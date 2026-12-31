@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guia Completo do Leitor — SENTRYweb</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --card: #0F1115;
+      --card-2: #161A22;
+      --border: #232834;
+      --cyan: #00E5FF;
+      --cyan-soft: rgba(0, 229, 255, 0.12);
+      --text: #F1F5F9;
+      --muted: #94A3B8;
+      --gold: #FACC15;
+      --green: #10B981;
+      --orange: #F97316;
+      --purple: #A855F7;
+      --red: #F43F5E;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      line-height: 1.65;
+      font-size: 15px;
+    }
+    a { color: var(--cyan); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code, kbd {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: #1B202C;
+      border: 1px solid #2C3344;
+      border-radius: 6px;
+      padding: 2px 6px;
+      font-size: 0.88em;
+      color: var(--cyan);
+    }
+    kbd { color: #F8FAFC; box-shadow: inset 0 -2px 0 #0B0D12; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 270px minmax(0, 1fr);
+      max-width: 1240px;
+      margin: 0 auto;
+      min-height: 100vh;
+    }
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      padding: 24px 18px;
+      border-right: 1px solid var(--border);
+      background: #060709;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: -0.3px;
+      margin-bottom: 6px;
+    }
+    .brand span { color: var(--cyan); }
+    .brand-sub {
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+    .toc { display: flex; flex-direction: column; gap: 4px; }
+    .toc a {
+      display: block;
+      padding: 7px 10px;
+      border-radius: 8px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      transition: background 0.15s, color 0.15s;
+    }
+    .toc a:hover {
+      background: var(--cyan-soft);
+      color: var(--cyan);
+      text-decoration: none;
+    }
+
+    .content {
+      padding: 32px 36px 80px;
+      max-width: 900px;
+    }
+    .hero {
+      background: linear-gradient(135deg, #09131D 0%, #0F1115 70%);
+      border: 1px solid rgba(0, 229, 255, 0.35);
+      border-radius: 16px;
+      padding: 26px 26px 22px;
+      margin-bottom: 28px;
+      box-shadow: 0 0 32px rgba(0, 229, 255, 0.08);
+    }
+    .hero h1 { margin: 0 0 8px; font-size: 28px; line-height: 1.2; }
+    .hero p { margin: 0; color: var(--muted); font-size: 15px; }
+
+    section { margin-bottom: 36px; scroll-margin-top: 20px; }
+    h2 {
+      font-size: 21px;
+      margin: 0 0 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    h3 { font-size: 16px; margin: 18px 0 8px; color: var(--cyan); }
+    p { margin: 0 0 12px; color: #E2E8F0; }
+    ul, ol { margin: 0 0 14px; padding-left: 20px; }
+    li { margin-bottom: 6px; color: #E2E8F0; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin-bottom: 14px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .tip {
+      background: rgba(0, 229, 255, 0.07);
+      border: 1px solid rgba(0, 229, 255, 0.28);
+      border-left: 4px solid var(--cyan);
+      border-radius: 10px;
+      padding: 12px 15px;
+      margin: 14px 0;
+      font-size: 14px;
+    }
+    .warn {
+      background: rgba(249, 115, 22, 0.08);
+      border: 1px solid rgba(249, 115, 22, 0.3);
+      border-left: 4px solid var(--orange);
+      border-radius: 10px;
+      padding: 12px 15px;
+      margin: 14px 0;
+      font-size: 14px;
+    }
+
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+    }
+    .b-cbz { background: #00E5FF; color: #000; }
+    .b-cbr { background: #8B5CF6; color: #fff; }
+    .b-pdf { background: #EF4444; color: #fff; }
+    .b-epub { background: #10B981; color: #000; }
+    .b-mobi { background: #F97316; color: #000; }
+    .b-img { background: #FACC15; color: #000; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0 16px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      font-size: 14px;
+    }
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    th { background: var(--card-2); color: var(--cyan); font-weight: 700; font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.4px; }
+    tr:last-child td { border-bottom: none; }
+
+    .tree {
+      background: #080A0D;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      color: #CBD5E1;
+      white-space: pre;
+      overflow-x: auto;
+      margin-bottom: 14px;
+    }
+
+    .mobile-toc { display: none; margin-bottom: 20px; }
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { display: none; }
+      .mobile-toc { display: block; }
+      .content { padding: 18px 16px 60px; }
+      .grid-2 { grid-template-columns: 1fr; }
+      .hero h1 { font-size: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">🛡️ SENTRY<span>web</span></div>
+      <div class="brand-sub">Manual Completo do Leitor</div>
+      <nav class="toc">
+        <a href="#visao-geral">1. O que é &amp; Formatos</a>
+        <a href="#instalacao">2. Como Iniciar (PC e Pi 3)</a>
+        <a href="#biblioteca">3. Adicionando Suas Pastas</a>
+        <a href="#estante">4. Usando a Estante &amp; Busca</a>
+        <a href="#obra">5. Ficha da Obra &amp; Sinopses</a>
+        <a href="#leitor">6. Dominando o Leitor</a>
+        <a href="#atalhos">7. Atalhos de Teclado &amp; Gestos</a>
+        <a href="#perfis">8. Perfis &amp; Obras Ocultas</a>
+        <a href="#central">9. Conquistas &amp; Estatísticas</a>
+        <a href="#ajustes">10. Idiomas, Backup &amp; Manager</a>
+        <a href="#faq">11. Dúvidas Frequentes (FAQ)</a>
+      </nav>
+    </aside>
+
+    <main class="content">
+      <div class="hero">
+        <h1>🛡️ Bem-vindo ao SENTRYweb</h1>
+        <p>Sua biblioteca pessoal de mangás, HQs, livros e documentos — rápida, em tema OLED puro, sem anúncios e acessível de qualquer navegador, celular, tablet ou console na sua rede.</p>
+      </div>
+
+      <div class="card mobile-toc">
+        <strong>📌 Índice Rápido:</strong>
+        <div class="badges" style="margin-top:8px">
+          <a href="#visao-geral">Formatos</a> •
+          <a href="#instalacao">Iniciar</a> •
+          <a href="#biblioteca">Pastas</a> •
+          <a href="#estante">Estante</a> •
+          <a href="#leitor">Leitor</a> •
+          <a href="#atalhos">Atalhos</a> •
+          <a href="#perfis">Perfis &amp; Ocultas</a> •
+          <a href="#central">Conquistas</a> •
+          <a href="#ajustes">Ajustes</a> •
+          <a href="#faq">FAQ</a>
+        </div>
+      </div>
+
+      <!-- 1 -->
+      <section id="visao-geral">
+        <h2>1. O que é &amp; Formatos Suportados</h2>
+        <p>O <strong>SENTRYweb</strong> transforma uma pasta do seu computador (ou Raspberry Pi 3) em uma estante digital estilo biblioteca pessoal. Você lê direto no navegador (ou instalando como aplicativo PWA no celular) com progresso salvo automaticamente.</p>
+        <div class="badges">
+          <span class="badge b-cbz">CBZ / ZIP</span>
+          <span class="badge b-cbr">CBR / RAR</span>
+          <span class="badge b-pdf">PDF</span>
+          <span class="badge b-epub">EPUB</span>
+          <span class="badge b-mobi">MOBI / PRC / AZW</span>
+          <span class="badge b-img">IMG (Pastas de Imagens)</span>
+        </div>
+        <ul>
+          <li><strong>Imagens suportadas dentro de capítulos:</strong> <code>.jpg</code>, <code>.jpeg</code>, <code>.png</code>, <code>.webp</code>, <code>.avif</code>, <code>.jxl</code>, <code>.gif</code> e <code>.bmp</code>.</li>
+          <li><strong>CBR/RAR nativo:</strong> suporta RAR3, RAR4, RAR5 e até arquivos ZIP renomeados para <code>.cbr</code> sem precisar instalar WinRAR ou 7-Zip.</li>
+          <li><strong>Subpastas internas:</strong> arquivos <code>.cbz</code> ou <code>.cbr</code> que contêm vários capítulos em subpastas internas são divididos em capítulos individuais automaticamente.</li>
+        </ul>
+      </section>
+
+      <!-- 2 -->
+      <section id="instalacao">
+        <h2>2. Como Iniciar (PC Windows ou Servidor Pi 3)</h2>
+        <div class="grid-2">
+          <div class="card">
+            <h3 style="margin-top:0">💻 No PC Windows (<code>SENTRYweb.exe</code>)</h3>
+            <ol>
+              <li>Coloque o <code>SENTRYweb.exe</code> em uma pasta sua (ex.: <code>C:\SENTRYweb\</code>).</li>
+              <li>Dê um duplo clique para abrir.</li>
+              <li>Ele aparece como ícone na <strong>Bandeja do Windows</strong> (perto do relógio) e abre seu navegador automaticamente em <code>http://localhost:8080</code>.</li>
+              <li>Todos os dados (progresso, capas, perfis) ficam salvos na pasta <code>data\</code> ao lado do <code>.exe</code>.</li>
+            </ol>
+          </div>
+          <div class="card">
+            <h3 style="margin-top:0">🍓 No Raspberry Pi 3 / Rede Local</h3>
+            <ol>
+              <li>Acesse pelo navegador de qualquer aparelho na mesma rede Wi-Fi usando o endereço do servidor (ex.: <code>http://192.168.0.100:8080</code>).</li>
+              <li><strong>No celular (Android/iOS):</strong> abra no Chrome ou Safari e toque em <em>"Adicionar à tela inicial"</em> / <em>"Instalar aplicativo"</em> para usar em tela cheia como app nativo (PWA).</li>
+            </ol>
+          </div>
+        </div>
+        <div class="tip">
+          💡 <strong>Bandeja do Windows:</strong> clicando com o botão direito no ícone do SENTRYweb perto do relógio, você pode abrir a biblioteca, copiar o link da rede local (para abrir no celular), ativar <em>Iniciar com o Windows</em> ou encerrar o servidor.
+        </div>
+      </section>
+
+      <!-- 3 -->
+      <section id="biblioteca">
+        <h2>3. Organizando e Adicionando Suas Pastas</h2>
+        <p>O SENTRYweb funciona por <strong>pastas de séries</strong>. Cada pasta dentro da sua pasta raiz vira uma obra na estante, e os arquivos (ou subpastas) dentro dela viram os capítulos em ordem numérica natural (1, 2, 3... 10, 11).</p>
+        <div class="tree">📁 Minha Biblioteca/
+├── 📁 Berserk/
+│   ├── Capitulo 001.cbz
+│   ├── Capitulo 002.cbz
+│   └── ...
+├── 📁 Vagabond/
+│   └── Volume 01.cbr   (com subpastas internas por capítulo)
+├── 📁 Solo Leveling/
+│   ├── 📁 Cap 01/ (001.jpg, 002.jpg...)
+│   └── 📁 Cap 02/ (001.jpg, 002.jpg...)
+└── 📄 O Senhor dos Anéis.epub  (ou .mobi / .pdf)</div>
+
+        <h3>Como adicionar sua pasta pela primeira vez:</h3>
+        <ol>
+          <li>No menu inferior (ou topo no PC), vá em <strong>⚙️ Ajustes</strong>.</li>
+          <li>Toque em <strong>Abrir Manager ▶</strong> (ou <strong>📁 Gerenciar</strong> em <em>Pastas da Biblioteca</em>).</li>
+          <li>No <strong>SENTRYmanager</strong>, abra a aba <strong>📁 Pastas</strong>, navegue até a pasta onde estão seus mangás/livros e clique em <strong>Adicionar Pasta</strong>.</li>
+          <li>O scanner incremental cataloga tudo em segundos e gera as capas em segundo plano.</li>
+        </ol>
+      </section>
+
+      <!-- 4 -->
+      <section id="estante">
+        <h2>4. Usando a Estante, Busca &amp; Filtros</h2>
+        <ul>
+          <li><strong>Pílulas de Status:</strong> alterne rapidamente entre <code>Todos</code>, <code>📖 Lendo</code>, <code>⏳ Vou Ler</code>, <code>✓ Concluídos</code> e <code>⭐ Fav</code>.</li>
+          <li><strong>Carrossel "EM ANDAMENTO":</strong> aparece no topo quando você tem leituras abertas. Mostra página atual, porcentagem e quantas páginas faltam. Passar o mouse ou tocar pausa o deslizamento automático.</li>
+          <li><strong>Busca Instantânea (🔍):</strong> filtra na hora por título da obra, autor ou gênero.</li>
+          <li><strong>Filtro de Formato &amp; Ordenação:</strong> filtre por <code>CBZ</code>, <code>CBR</code>, <code>PDF</code>, <code>EPUB</code>, <code>MOBI</code> ou <code>IMG</code>, e alterne entre <strong>Ordenar por Nome</strong> e <strong>Ordenar por Data</strong> (cada aba lembra sua ordenação!).</li>
+          <li><strong>Ações Rápidas no Card:</strong> clique na <strong>⭐ estrela</strong> para favoritar, ou clique no botão <strong><code>⋮</code></strong> (também acessível com <em>clique direito</em> no PC ou <em>toque longo</em> no celular) para mudar status, começar a ler, ocultar a obra ou atualizar metadados.</li>
+        </ul>
+      </section>
+
+      <!-- 5 -->
+      <section id="obra">
+        <h2>5. Ficha da Obra &amp; Sinopses Online</h2>
+        <p>Ao clicar em uma obra, você vê a capa, sinopse, autor, gêneros, botão principal para continuar do ponto exato e a lista completa de capítulos:</p>
+        <ul>
+          <li><strong>Régua de Status:</strong> marque como <code>⏳ Vou Ler</code>, <code>📖 Lendo</code>, <code>✓ Lido</code> (marca 100% dos capítulos como lidos de uma vez) ou <code>⭐ Favorito</code>.</li>
+          <li><strong>Buscar / Corrigir Sinopse:</strong> o app consulta <strong>AniList</strong>, <strong>MangaDex (PT-BR)</strong> e <strong>MyAnimeList</strong>, traduzindo automaticamente para português quando necessário.</li>
+          <li><strong>Dica para títulos difíceis:</strong> se a busca pelo nome errar, você pode digitar o ID direto na caixa de busca da sinopse, como <code>[al:105398]</code> (AniList) ou <code>[mal:121496]</code> (MyAnimeList).</li>
+          <li><strong>Marcar capítulo individual:</strong> toque no círculo <code>○</code> ao lado de qualquer capítulo para marcá-lo ou desmarcá-lo como lido.</li>
+        </ul>
+      </section>
+
+      <!-- 6 -->
+      <section id="leitor">
+        <h2>6. Dominando o Leitor</h2>
+        <p>O leitor se adapta automaticamente ao formato do arquivo e ao tamanho da sua tela:</p>
+        <ul>
+          <li><strong>Layout Inteligente (PC):</strong> em monitores horizontais, o modo <code>Auto</code> exibe <strong>2 páginas lado a lado</strong> automaticamente; em monitores verticais ou celulares, exibe <strong>1 página inteira</strong>.</li>
+          <li><strong>Modos para Mangá/HQ/PDF:</strong>
+            <ul>
+              <li><code>📖 Ocidental (LTR)</code> — lê da esquerda para a direita.</li>
+              <li><code>🇯🇵 Mangá (RTL)</code> — lê da direita para a esquerda.</li>
+              <li><code>📜 Webtoon</code> — rolagem vertical contínua sem cortes.</li>
+            </ul>
+          </li>
+          <li><strong>Auto-Crop (<kbd>C</kbd>):</strong> recorta automaticamente margens brancas laterais/superiores das páginas para aproveitar melhor a tela.</li>
+          <li><strong>Avanço Automático de Capítulo:</strong> ativado por padrão — ao avançar na última página (por toque, teclado, swipe horizontal ou puxando/rolando no fim do Webtoon), pula automaticamente para o próximo capítulo.</li>
+          <li><strong>Leitor de Livros (EPUB &amp; MOBI):</strong> permite escolher <strong>4 temas</strong> (<code>OLED</code>, <code>Escuro</code>, <code>Sépia</code>, <code>Claro</code>), <strong>3 fontes</strong> (<code>Serif</code>, <code>Sans</code>, <code>Mono</code>), tamanho da letra, espaçamento e margens, além de navegar pelo sumário (<code>TOC</code>).</li>
+          <li><strong>Dimmer &amp; Tela Acesa:</strong> controle o brilho manual pelo leitor ou use o brilho do sistema, e mantenha a tela acesa durante a leitura (Wake Lock).</li>
+        </ul>
+      </section>
+
+      <!-- 7 -->
+      <section id="atalhos">
+        <h2>7. Atalhos de Teclado (PC) &amp; Gestos (Celular)</h2>
+        <table>
+          <thead>
+            <tr><th>Ação</th><th>PC (Teclado / Mouse)</th><th>Celular / Tablet</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Próxima página</td><td><kbd>→</kbd>, <kbd>Espaço</kbd>, seta direita ou roda do mouse</td><td>Toque na borda direita ou swipe horizontal</td></tr>
+            <tr><td>Página anterior</td><td><kbd>←</kbd>, <kbd>Shift</kbd>+<kbd>Espaço</kbd> ou seta esquerda</td><td>Toque na borda esquerda ou swipe horizontal</td></tr>
+            <tr><td>Mostrar / Ocultar menus</td><td>Clique no centro da página</td><td>Toque no centro da página</td></tr>
+            <tr><td>Zoom</td><td><kbd>Ctrl</kbd> + Roda do mouse ou duplo clique</td><td>Pinça com dois dedos ou toque duplo</td></tr>
+            <tr><td>Layout (Auto / 2P / 1P)</td><td><kbd>D</kbd></td><td>Menu inferior → <em>Auto</em></td></tr>
+            <tr><td>Ajustar Tela / Largura</td><td><kbd>V</kbd></td><td>Menu inferior → <em>Auto</em></td></tr>
+            <tr><td>Alternar Mangá (RTL) / LTR</td><td><kbd>M</kbd></td><td>Menu inferior → <em>Auto</em></td></tr>
+            <tr><td>Modo Webtoon</td><td><kbd>W</kbd></td><td>Menu inferior → <em>Auto</em></td></tr>
+            <tr><td>Auto-Crop de margens</td><td><kbd>C</kbd></td><td>Botão <em>Crop</em></td></tr>
+            <tr><td>Tela Cheia</td><td><kbd>F</kbd></td><td>Botão <em>Full</em></td></tr>
+            <tr><td>Primeira / Última página</td><td><kbd>Home</kbd> / <kbd>End</kbd></td><td>Barra deslizante inferior</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- 8 -->
+      <section id="perfis">
+        <h2>8. Perfis Multi-Usuário &amp; Obras Ocultas</h2>
+        <div class="grid-2">
+          <div class="card">
+            <h3 style="margin-top:0">👤 Perfis Separados</h3>
+            <p>Várias pessoas podem usar o mesmo SENTRYweb (no PC, celular ou PS3) sem misturar leituras.</p>
+            <ul>
+              <li>Toque no ícone <strong>👤</strong> no topo da Estante para trocar de perfil (<em>"Quem está lendo?"</em>).</li>
+              <li>Em <strong>⚙️ Ajustes → 👥 Gerenciar</strong>, crie novos perfis e defina um <strong>PIN opcional</strong> para cada um.</li>
+              <li>Cada perfil guarda seu próprio progresso, favoritos, histórico, conquistas, avatar e obras ocultas.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3 style="margin-top:0">🙈 Ocultar Obras Manualmente</h3>
+            <p>Quer esconder algumas obras da Estante principal?</p>
+            <ul>
+              <li>Abra a obra e clique em <strong>🙈 Ocultar</strong> (ou pelo menu <code>⋮</code> do card).</li>
+              <li>Com <strong>Exibir Obras Ocultas</strong> desligado nos Ajustes (padrão), elas somem da Estante, Busca, Em Andamento, Histórico, Favoritos e Estatísticas.</li>
+              <li>Para ler ou desocultar depois: ative <strong>Exibir Obras Ocultas</strong> nos Ajustes — elas aparecerão marcadas com <strong>🙈</strong> no título e na capa.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- 9 -->
+      <section id="central">
+        <h2>9. Central do Leitor (Estatísticas, Conquistas &amp; Favoritos)</h2>
+        <p>Clique no seu <strong>Avatar circular</strong> no canto superior direito para abrir a Central do Leitor:</p>
+        <ul>
+          <li><strong>Avatar personalizado:</strong> toque no avatar grande na Central do Leitor para enviar qualquer foto sua.</li>
+          <li><strong>Estatísticas Reais:</strong> tempo total lido, páginas viradas, ritmo (segundos por página), sequência de dias (streak), dia da semana favorito, top gêneros e <strong>Mapa de Calor dos últimos 30 dias</strong>.</li>
+          <li><strong>16 Conquistas (grade 4×4):</strong> desbloqueie medalhas conforme lê (ex.: <em>Coruja</em> de madrugada, <em>Maratona</em>, <em>Centurião</em>, <em>Sentinela</em>) com pop-up dourado estilo Steam e vibração tátil no celular.</li>
+          <li><strong>⭐ Meus Favoritos:</strong> fila de prioridades com filtro por status e tempo real acumulado em cada obra.</li>
+        </ul>
+      </section>
+
+      <!-- 10 -->
+      <section id="ajustes">
+        <h2>10. Idiomas, Backup &amp; SENTRYmanager</h2>
+        <ul>
+          <li><strong>🌐 10 Idiomas:</strong> em <strong>⚙️ Ajustes → Idioma do Aplicativo</strong>, deixe em <em>Automático</em> (segue o idioma do navegador) ou escolha entre Português, Inglês, Español, Italiano, Français, Deutsch, Türkçe, Русский, 한국어 e 日本語.</li>
+          <li><strong>⬇️ Exportar / Importar Backup:</strong> salve um arquivo <code>sentry_backup.json</code> com seu progresso e configurações quando quiser migrar de máquina.</li>
+          <li><strong>🛡️ SENTRYmanager (<code>#/manager</code>):</strong> painel administrativo do servidor com:
+            <ul>
+              <li>Monitoramento ao vivo de CPU / temperatura, RAM e cache CBR.</li>
+              <li>Explorador multi-disco para gerenciar pastas da biblioteca.</li>
+              <li><strong>QR Code</strong> para abrir o SENTRYweb direto no celular sem digitar o IP.</li>
+              <li><strong>Trava de PIN</strong> para proteger pastas, exclusão de perfis e configurações do servidor.</li>
+              <li><strong>Proteção Anti-Cópia &amp; Anti-Impressão</strong> (bloqueia clique direito/salvar imagem e impressão).</li>
+            </ul>
+          </li>
+        </ul>
+      </section>
+
+      <!-- 11 -->
+      <section id="faq">
+        <h2>11. Dúvidas Frequentes (FAQ)</h2>
+        <div class="card">
+          <p><strong>❓ Adicionei novos capítulos na pasta, mas ainda não apareceram.</strong><br/>
+          Vá em <strong>⚙️ Ajustes → 🔄 Re-escanear Biblioteca Agora</strong>. O scan incremental pula arquivos inalterados e adiciona só os novos em segundos.</p>
+
+          <p><strong>❓ Uma obra com imagens <code>.avif</code> estava sem capa na Estante.</strong><br/>
+          Basta deixar a Estante aberta por alguns segundos: o navegador converte a 1ª página automaticamente em miniatura <code>.jpg</code> e salva no servidor para todos os dispositivos.</p>
+
+          <p><strong>❓ Ocultei obras e esqueci quais eram!</strong><br/>
+          Vá em <strong>⚙️ Ajustes</strong> e ative <strong>Exibir Obras Ocultas</strong> (o texto já mostra quantas estão ocultas). Todas aparecerão com <strong>🙈</strong> na frente do título e na capa.</p>
+
+          <p style="margin-bottom:0"><strong>❓ Posso usar com o SENTRYdroid (Android) ou SENTRYps3?</strong><br/>
+          Sim! Basta apontar o app para o mesmo endereço IP/porta do SENTRYweb na rede local. Sem configurar perfil, eles sincronizam com o perfil <code>Principal</code>; ou podem usar qualquer perfil criado enviando o ID do usuário.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

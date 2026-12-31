@@ -1,4 +1,4 @@
-# 📱 SENTRYdroid (`v1.8.9.4` • Build `122`)
+# 📱 SENTRYdroid (`v1.8.9.6` • Build `124`)
 
 Leitor nativo de mangás, quadrinhos, webtoons e e-books para **Android (5.0+ / API 21–34)** escrito em **Kotlin**, com interface **OLED Dark** (`#000000` / `#0F1115` / Ciano `#00E5FF`), suporte a biblioteca local e streaming integrado com o servidor **SENTRYweb** na rede local (**LAN**).
 

@@ -53,7 +53,12 @@ export async function renderReader(root, chapterId, state) {
   let panY = 0;
   let lastTapTime = 0;
   let lastWheelTurnTs = 0;
-  let autoAdvanceLockTs = 0;
+  let isAdvancingChapter = false;
+  let chapterPromptLockTs = 0;
+  const isModalOpen = () => {
+    const m = document.getElementById('modal-root');
+    return m && !m.classList.contains('hidden');
+  };
 
   // Controllers
   let pdfCtrl = null;
@@ -547,7 +552,7 @@ export async function renderReader(root, chapterId, state) {
         idx = 0;
       } else if (manifest.prev_chapter_id) {
         await flushProgress();
-        window.location.hash = `#/read/${encodeURIComponent(manifest.prev_chapter_id)}`;
+        window.location.replace(`#/read/${encodeURIComponent(manifest.prev_chapter_id)}`);
         return;
       } else {
         showToast(t('reader_start_ch'));
@@ -639,9 +644,11 @@ export async function renderReader(root, chapterId, state) {
   }
 
   async function persistCompletion(showPrompt) {
+    if (destroyed) return;
     const wasCompleted = manifest.is_completed;
     syncLocalChapterStatus(manifest.id, true);
     const res = await flushProgress({ is_completed: true, current_page: totalPages });
+    if (destroyed) return;
     if (!wasCompleted) {
       if (res?.series_completed) haptics.seriesCompleted();
       else haptics.chapterCompleted();
@@ -650,25 +657,32 @@ export async function renderReader(root, chapterId, state) {
   }
 
   async function tryAutoAdvanceChapter() {
+    if (destroyed || isAdvancingChapter) return true;
     const autoAdvance = localStorage.getItem('pref_auto_advance_chapter') !== 'false';
     if (!autoAdvance || !manifest.next_chapter_id) return false;
-    const now = Date.now();
-    if (now - autoAdvanceLockTs < 1000) return false;
-    autoAdvanceLockTs = now;
+    isAdvancingChapter = true;
     await persistCompletion(false);
-    showToast(t('reader_advancing'));
-    window.location.hash = `#/read/${encodeURIComponent(manifest.next_chapter_id)}`;
+    if (!destroyed) {
+      showToast(t('reader_advancing'));
+      window.location.replace(`#/read/${encodeURIComponent(manifest.next_chapter_id)}`);
+    }
     return true;
   }
 
   async function onChapterReachedEnd(showPrompt) {
+    if (destroyed || isAdvancingChapter) return;
     if (chapterFinishedPrompted && !showPrompt) return;
     chapterFinishedPrompted = true;
-    if (showPrompt && await tryAutoAdvanceChapter()) return;
+    if (showPrompt) {
+      if (await tryAutoAdvanceChapter()) return;
+      if (isModalOpen() || Date.now() - chapterPromptLockTs < 800) return;
+      chapterPromptLockTs = Date.now();
+    }
     await persistCompletion(showPrompt);
   }
 
   function showNextChapterPrompt(seriesCompleted) {
+    if (destroyed || isModalOpen()) return;
     const hasNext = !!manifest.next_chapter_id;
     openModal(`
       <div class="dialog-title">
@@ -683,14 +697,17 @@ export async function renderReader(root, chapterId, state) {
         <button class="btn-secondary" id="btn-back-series">${esc(t('reader_back_series'))}</button>
       </div>
     `, (dlg) => {
-      dlg.querySelector('#dlg-x').onclick = closeModal;
+      dlg.querySelector('#dlg-x').onclick = () => {
+        chapterPromptLockTs = Date.now();
+        closeModal();
+      };
       dlg.querySelector('#btn-back-series').onclick = () => {
         closeModal();
         window.location.hash = `#/series/${encodeURIComponent(manifest.series_id)}`;
       };
       dlg.querySelector('#btn-go-next-ch')?.addEventListener('click', () => {
         closeModal();
-        window.location.hash = `#/read/${encodeURIComponent(manifest.next_chapter_id)}`;
+        window.location.replace(`#/read/${encodeURIComponent(manifest.next_chapter_id)}`);
       });
     });
   }
@@ -739,7 +756,7 @@ export async function renderReader(root, chapterId, state) {
         renderDrawer();
         if (target !== manifest.id) {
           await flushProgress();
-          window.location.hash = `#/read/${encodeURIComponent(target)}`;
+          window.location.replace(`#/read/${encodeURIComponent(target)}`);
         }
       };
     });
@@ -1016,7 +1033,7 @@ export async function renderReader(root, chapterId, state) {
   });
 
   viewport.addEventListener('pointerup', (e) => {
-    if (isEPUB) return;
+    if (isEPUB || isModalOpen()) return;
     pointers.delete(e.pointerId);
     if (readMode === 'webtoon') {
       toggleHud();
@@ -1074,7 +1091,7 @@ export async function renderReader(root, chapterId, state) {
 
   // Mouse wheel: Ctrl+Wheel zoom, or clean page-flip in contain mode (with cooldown)
   viewport.addEventListener('wheel', (e) => {
-    if (isEPUB) return;
+    if (isEPUB || isModalOpen()) return;
     markActivity();
     if (e.ctrlKey) {
       e.preventDefault();
@@ -1143,12 +1160,12 @@ export async function renderReader(root, chapterId, state) {
   root.querySelector('#r-prev-ch').onclick = async () => {
     if (!manifest.prev_chapter_id) return;
     await flushProgress();
-    window.location.hash = `#/read/${encodeURIComponent(manifest.prev_chapter_id)}`;
+    window.location.replace(`#/read/${encodeURIComponent(manifest.prev_chapter_id)}`);
   };
   root.querySelector('#r-next-ch').onclick = async () => {
     if (!manifest.next_chapter_id) return;
     await flushProgress();
-    window.location.hash = `#/read/${encodeURIComponent(manifest.next_chapter_id)}`;
+    window.location.replace(`#/read/${encodeURIComponent(manifest.next_chapter_id)}`);
   };
 
   slider.addEventListener('input', () => {
@@ -1213,6 +1230,13 @@ export async function renderReader(root, chapterId, state) {
   // Full Desktop Keyboard Shortcuts
   const onKeyDown = (e) => {
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    if (isModalOpen()) {
+      if (e.key === 'Escape') {
+        chapterPromptLockTs = Date.now();
+        closeModal();
+      }
+      return;
+    }
     markActivity();
     switch (e.key) {
       case 'ArrowRight':

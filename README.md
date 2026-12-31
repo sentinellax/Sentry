@@ -5,9 +5,9 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/SENTRYdroid-v1.8.9.4-00E5FF?style=for-the-badge&logo=android&logoColor=white" alt="SENTRYdroid" />
+  <img src="https://img.shields.io/badge/SENTRYdroid-v1.8.9.6-00E5FF?style=for-the-badge&logo=android&logoColor=white" alt="SENTRYdroid" />
   <img src="https://img.shields.io/badge/SENTRYweb-Go%20%2B%20SQLite-00E5FF?style=for-the-badge&logo=go&logoColor=white" alt="SENTRYweb" />
-  <img src="https://img.shields.io/badge/SENTRYps3-v1.7.5-00E5FF?style=for-the-badge&logo=playstation&logoColor=white" alt="SENTRYps3" />
+  <img src="https://img.shields.io/badge/SENTRYps3-v1.7.5.1-00E5FF?style=for-the-badge&logo=playstation&logoColor=white" alt="SENTRYps3" />
 </p>
 
 O **Sentry** é um ecossistema completo de leitura com identidade visual **OLED Dark** (`#000000` / `#0F1115` / Ciano `#00E5FF`), sistema compartilhado de **16 conquistas** (com pop-up estilo Steam), estatísticas reais de leitura e sincronização em rede local (**LAN**).
@@ -33,13 +33,13 @@ flowchart LR
 
 | Módulo | Pasta | Plataforma | Stack Principal | Versão Atual | Formatos Suportados | Rede / Sync |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **SENTRYdroid** | [`sentrydroid/`](./sentrydroid) | Android 5.0+ (`minSdk 21`) | Kotlin, Gradle, Coil, Junrar, AVIF | **`v1.8.9.4`** (`122`) | CBZ, CBR (RAR4/5), EPUB, MOBI, PDF, IMG, AVIF | Cliente **SENTRYweb** (streaming + sync bidirecional) |
+| **SENTRYdroid** | [`sentrydroid/`](./sentrydroid) | Android 5.0+ (`minSdk 21`) | Kotlin, Gradle, Coil, Junrar, AVIF | **`v1.8.9.6`** (`124`) | CBZ, CBR (RAR4/5), EPUB, MOBI, PDF, IMG, AVIF | Cliente **SENTRYweb** (streaming + sync bidirecional) |
 | **SENTRYweb** | [`sentryweb/`](./sentryweb) | Linux, Windows, ARM (Pi 3), Docker | Go (`//go:embed`), SQLite WAL, JS/CSS | **Self-Hosted** | CBZ, CBR, EPUB, MOBI, PDF (`206 Range`), IMG | Servidor central REST + **AniList / MangaDex / MAL** |
-| **SENTRYps3** | [`sentryps3/`](./sentryps3) | PlayStation 3 (CFW / HEN) | C, PSL1GHT, Tiny3D (RSX), Cell PPU/SPU | **`v1.7.5`** (`01.75`) | **`.sent` (DXT1)**, CBZ, ZIP, EPUB, JPG, PNG, WebP (+ MP3) | Cliente **SENTRYweb** (HTTP) + **SMBv2/v3** + USB NTFS/exFAT |
+| **SENTRYps3** | [`sentryps3/`](./sentryps3) | PlayStation 3 (CFW / HEN) | C, PSL1GHT, Tiny3D (RSX), Cell PPU/SPU | **`v1.7.5.1`** (`01.75`) | **`.sent` (DXT1)**, CBZ, ZIP, EPUB, JPG, PNG, WebP (+ MP3) | Cliente **SENTRYweb** (HTTP) + **SMBv2/v3** + USB NTFS/exFAT |
 
 ---
 
-## 📱 1. SENTRYdroid (`sentrydroid/`) — `v1.8.9.4`
+## 📱 1. SENTRYdroid (`sentrydroid/`) — `v1.8.9.6`
 
 > 📖 Documentação técnica completa dentro da pasta: [`sentrydroid/README.md`](./sentrydroid/README.md)
 
@@ -140,7 +140,7 @@ Servidor web **self-hosted** escrito em **Go** (binário único com frontend emb
 
 ---
 
-## 🎮 3. SENTRYps3 (`sentryps3/`) — `v1.7.5`
+## 🎮 3. SENTRYps3 (`sentryps3/`) — `v1.7.5.1`
 
 > 📖 Documentação técnica completa dentro da pasta: [`sentryps3/README.md`](./sentryps3/README.md)
 
